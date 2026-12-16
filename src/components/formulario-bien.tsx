@@ -54,6 +54,8 @@ const ULTIMO_PASO = PASOS.length - 1;
 type Props = {
   /** Bien a editar; sin él, el formulario registra uno nuevo. */
   inicial?: BienDetalle;
+  /** Código ya conocido al registrar, p. ej. leído de una etiqueta. */
+  codigoInicial?: string;
   onGuardado: (id: number) => void;
 };
 
@@ -108,7 +110,7 @@ async function cargarCatalogos(): Promise<Catalogos> {
  * Los campos obligatorios son código, descripción, categoría, distrito y
  * departamento.
  */
-export function FormularioBien({ inicial, onGuardado }: Props) {
+export function FormularioBien({ inicial, codigoInicial, onGuardado }: Props) {
   const editando = !!inicial;
   const { bottom } = useSafeAreaInsets();
   const reducirMovimiento = useReducirMovimiento();
@@ -125,7 +127,7 @@ export function FormularioBien({ inicial, onGuardado }: Props) {
   const [errorPaso, setErrorPaso] = useState<string | null>(null);
 
   const [tipoId, setTipoId] = useState<number | null>(inicial?.tipo_bien_id ?? null);
-  const [codigo, setCodigo] = useState(inicial?.codigo ?? '');
+  const [codigo, setCodigo] = useState(inicial?.codigo ?? codigoInicial ?? '');
   // Último código sugerido: si la persona no lo cambió, se reemplaza al cambiar de tipo.
   const [codigoSugerido, setCodigoSugerido] = useState<string | null>(null);
   const [descripcion, setDescripcion] = useState(inicial?.descripcion ?? '');

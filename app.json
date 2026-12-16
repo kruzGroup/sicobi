@@ -35,7 +35,14 @@
       ],
       "expo-router",
       "expo-font",
-      "@react-native-community/datetimepicker"
+      "@react-native-community/datetimepicker",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "SICOBI usa la cámara para escanear el código QR de las etiquetas de inventario.",
+          "recordAudioAndroid": false
+        }
+      ]
     ],
     "scheme": "sicobi",
     "experiments": {
