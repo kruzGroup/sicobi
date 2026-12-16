@@ -1,13 +1,17 @@
-import { useEffect, useState } from 'react';
+import { Stack } from 'expo-router';
+import { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
+  LayoutAnimation,
   Platform,
   ScrollView,
   StyleSheet,
   Text,
   View,
+  type ScrollViewInstance,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Boton } from '@/components/boton';
 import { CampoFecha } from '@/components/campo-fecha';
@@ -15,9 +19,12 @@ import { CampoSeleccion } from '@/components/campo-seleccion';
 import { CampoTexto } from '@/components/campo-texto';
 import { HojaOpciones, type Opcion } from '@/components/hoja-opciones';
 import { MensajeError } from '@/components/mensaje-error';
+import { PasoPlegable, type EstadoPaso } from '@/components/paso-plegable';
 import { Presionable } from '@/components/presionable';
 import { ESTADOS, type BienDetalle, type EstadoBien } from '@/lib/bienes';
 import { supabase } from '@/lib/supabase';
+import { formatearDinero, formatearFecha } from '@/lib/texto';
+import { useReducirMovimiento } from '@/lib/use-reducir-movimiento';
 import { colores } from '@/theme';
 
 type Empleado = Opcion & { departamento_id: number | null; distrito_id: number | null };
@@ -35,6 +42,14 @@ type Catalogos = {
 type Selector = 'tipo' | 'categoria' | 'distrito' | 'departamento' | 'empleado' | 'fuente';
 
 const ESTADOS_DEL_FORMULARIO = ESTADOS.filter((estado) => estado.valor !== 'descargado');
+
+const PASOS = [
+  { titulo: 'Identificación' },
+  { titulo: 'Ubicación' },
+  { titulo: 'Adquisición', opcional: true },
+  { titulo: 'Estado y observaciones' },
+] as const;
+const ULTIMO_PASO = PASOS.length - 1;
 
 type Props = {
   /** Bien a editar; sin él, el formulario registra uno nuevo. */
@@ -88,15 +103,26 @@ async function cargarCatalogos(): Promise<Catalogos> {
 }
 
 /**
- * Formulario para registrar o editar un bien. Los campos obligatorios son
- * código, descripción, categoría, distrito y departamento.
+ * Formulario para registrar o editar un bien, en pasos plegables: el paso
+ * actual muestra sus campos y los terminados se pliegan en un resumen.
+ * Los campos obligatorios son código, descripción, categoría, distrito y
+ * departamento.
  */
 export function FormularioBien({ inicial, onGuardado }: Props) {
   const editando = !!inicial;
+  const { bottom } = useSafeAreaInsets();
+  const reducirMovimiento = useReducirMovimiento();
+  const desplazable = useRef<ScrollViewInstance>(null);
+  const posiciones = useRef<number[]>([]);
+
   const [catalogos, setCatalogos] = useState<Catalogos | null>(null);
   const [selector, setSelector] = useState<Selector | null>(null);
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Al editar, todos los pasos empiezan listos y plegados.
+  const [paso, setPaso] = useState<number | null>(editando ? null : 0);
+  const [terminados, setTerminados] = useState<number[]>(editando ? [0, 1, 2, 3] : []);
+  const [errorPaso, setErrorPaso] = useState<string | null>(null);
 
   const [tipoId, setTipoId] = useState<number | null>(inicial?.tipo_bien_id ?? null);
   const [codigo, setCodigo] = useState(inicial?.codigo ?? '');
@@ -123,6 +149,16 @@ export function FormularioBien({ inicial, onGuardado }: Props) {
     cargarCatalogos().then(setCatalogos);
   }, []);
 
+  // Al abrir un paso, se lleva a la vista cuando termina de desplegarse.
+  useEffect(() => {
+    if (paso === null) return;
+    const espera = setTimeout(() => {
+      const y = posiciones.current[paso];
+      if (y !== undefined) desplazable.current?.scrollTo({ y: Math.max(y - 12, 0), animated: !reducirMovimiento });
+    }, 260);
+    return () => clearTimeout(espera);
+  }, [paso, reducirMovimiento]);
+
   if (!catalogos) {
     return <ActivityIndicator color={colores.azul} style={styles.cargando} />;
   }
@@ -132,6 +168,67 @@ export function FormularioBien({ inicial, onGuardado }: Props) {
     id === null ? null : (lista.find((opcion) => opcion.id === id)?.name ?? respaldo ?? null);
 
   const responsableInicial = inicial?.empleados ? `${inicial.empleados.name} ${inicial.empleados.lastname}` : null;
+  const nombreCategoria = nombre(catalogos.categorias, categoriaId, inicial?.categorias?.name);
+  const nombreDistrito = nombre(catalogos.distritos, distritoId, inicial?.distritos?.name);
+  const nombreDepartamento = nombre(catalogos.departamentos, departamentoId, inicial?.departamentos?.name);
+  const nombreResponsable = nombre(catalogos.empleados, empleadoId, responsableInicial);
+  const nombreFuente = nombre(catalogos.fuentes, fuenteId, inicial?.fuentes_financiamiento?.name);
+  const monto = leerMonto(valor);
+
+  /** Qué falta en cada paso para poder continuar; null si está completo. */
+  const faltaEn = (indice: number): string | null => {
+    if (indice === 0) {
+      const faltan = [
+        !codigo.trim() && 'código',
+        !descripcion.trim() && 'descripción',
+        categoriaId === null && 'categoría',
+      ].filter(Boolean);
+      return faltan.length ? `Falta: ${faltan.join(', ')}.` : null;
+    }
+    if (indice === 1) {
+      const faltan = [distritoId === null && 'distrito', departamentoId === null && 'departamento'].filter(Boolean);
+      return faltan.length ? `Falta: ${faltan.join(', ')}.` : null;
+    }
+    if (indice === 2 && monto === null) {
+      return 'El valor de adquisición debe ser un monto válido, por ejemplo 1180.50.';
+    }
+    return null;
+  };
+
+  const resumenes = [
+    [descripcion.trim(), codigo.trim().toUpperCase()].filter(Boolean).join(' · '),
+    [nombreResponsable, nombreDistrito, nombreDepartamento].filter(Boolean).join(' · '),
+    [monto ? formatearDinero(monto) : null, fecha ? formatearFecha(fecha) : null, nombreFuente]
+      .filter(Boolean)
+      .join(' · ') || 'Sin datos de adquisición',
+    `${ESTADOS.find((opcion) => opcion.valor === estado)?.etiqueta ?? ''}${observaciones.trim() ? ' · Con observaciones' : ''}`,
+  ];
+
+  const estadoDe = (indice: number): EstadoPaso =>
+    indice === paso ? 'actual' : terminados.includes(indice) && !faltaEn(indice) ? 'listo' : 'pendiente';
+  const listos = PASOS.filter((_, indice) => estadoDe(indice) === 'listo').length;
+  const todoCompleto = PASOS.every((_, indice) => !faltaEn(indice));
+
+  const abrir = (indice: number | null) => {
+    if (!reducirMovimiento) {
+      LayoutAnimation.configureNext(
+        LayoutAnimation.create(240, LayoutAnimation.Types.easeInEaseOut, LayoutAnimation.Properties.opacity),
+      );
+    }
+    setErrorPaso(null);
+    setPaso(indice);
+  };
+
+  const continuar = (indice: number) => {
+    const falta = faltaEn(indice);
+    if (falta) {
+      setErrorPaso(falta);
+      return;
+    }
+    setTerminados((actuales) => (actuales.includes(indice) ? actuales : [...actuales, indice]));
+    // Al editar se pliega todo; al registrar se abre el siguiente paso.
+    abrir(editando || indice === ULTIMO_PASO ? null : indice + 1);
+  };
 
   const elegirTipo = async (id: number | null) => {
     setTipoId(id);
@@ -167,21 +264,11 @@ export function FormularioBien({ inicial, onGuardado }: Props) {
   };
 
   const guardar = async () => {
-    const faltan = [
-      !codigo.trim() && 'código',
-      !descripcion.trim() && 'descripción',
-      categoriaId === null && 'categoría',
-      distritoId === null && 'distrito',
-      departamentoId === null && 'departamento',
-    ].filter(Boolean);
-
-    if (faltan.length) {
-      setError(`Falta: ${faltan.join(', ')}.`);
-      return;
-    }
-    const monto = leerMonto(valor);
-    if (monto === null) {
-      setError('El valor de adquisición debe ser un monto válido, por ejemplo 1180.50.');
+    // Si falta algo, se abre el primer paso incompleto con el aviso.
+    const incompleto = PASOS.findIndex((_, indice) => faltaEn(indice));
+    if (incompleto !== -1) {
+      abrir(incompleto);
+      setErrorPaso(faltaEn(incompleto));
       return;
     }
 
@@ -201,7 +288,7 @@ export function FormularioBien({ inicial, onGuardado }: Props) {
       empleado_id: empleadoId,
       ubicacion: textoOpcional(ubicacion),
       fecha_adquisicion: fecha || null,
-      valor_adquisicion: monto,
+      valor_adquisicion: monto ?? 0,
       fuente_financiamiento_id: fuenteId,
       proveedor: textoOpcional(proveedor),
       documento_respaldo: textoOpcional(documento),
@@ -218,6 +305,7 @@ export function FormularioBien({ inicial, onGuardado }: Props) {
     if (errorAlGuardar || !data) {
       if (errorAlGuardar?.code === '23505') {
         setError(`Ya existe un bien con el código ${datos.codigo}.`);
+        abrir(0);
       } else if (errorAlGuardar?.code === '42501' || (!errorAlGuardar && !data)) {
         setError('No tienes permiso para guardar bienes.');
       } else {
@@ -238,20 +326,22 @@ export function FormularioBien({ inicial, onGuardado }: Props) {
   };
   const hoja = selector ? hojas[selector] : null;
 
-  return (
-    <KeyboardAvoidingView style={styles.raiz} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <ScrollView
-        contentContainerStyle={styles.contenido}
-        keyboardShouldPersistTaps="handled"
-        keyboardDismissMode="interactive"
-      >
-        <Text style={styles.seccion}>Identificación</Text>
-        <CampoSeleccion
-          etiqueta="Tipo de bien"
-          valor={nombre(catalogos.tipos, tipoId, inicial?.tipos_bien?.name)}
-          placeholder="Elegir tipo (sugiere el código)"
-          onPress={() => setSelector('tipo')}
-        />
+  const pie = (indice: number) => (
+    <>
+      <MensajeError mensaje={errorPaso} />
+      <Boton titulo={editando || indice === ULTIMO_PASO ? 'Listo' : 'Continuar'} onPress={() => continuar(indice)} />
+    </>
+  );
+
+  const campos = [
+    <>
+      <CampoSeleccion
+        etiqueta="Tipo de bien"
+        valor={nombre(catalogos.tipos, tipoId, inicial?.tipos_bien?.name)}
+        placeholder="Elegir tipo (sugiere el código)"
+        onPress={() => setSelector('tipo')}
+      />
+      <View style={styles.conAyuda}>
         <CampoTexto
           etiqueta="Código *"
           value={codigo}
@@ -261,94 +351,106 @@ export function FormularioBien({ inicial, onGuardado }: Props) {
           autoCorrect={false}
           maxLength={40}
         />
-        <CampoTexto
-          etiqueta="Descripción *"
-          value={descripcion}
-          onChangeText={setDescripcion}
-          placeholder="Ej.: Laptop Dell Latitude 5440"
-          autoCapitalize="sentences"
-        />
-        <CampoSeleccion
-          etiqueta="Categoría *"
-          valor={nombre(catalogos.categorias, categoriaId, inicial?.categorias?.name)}
-          placeholder="Elegir categoría"
-          onPress={() => setSelector('categoria')}
-        />
-        <View style={styles.dosColumnas}>
-          <View style={styles.columna}>
-            <CampoTexto etiqueta="Marca" value={marca} onChangeText={setMarca} autoCapitalize="words" />
-          </View>
-          <View style={styles.columna}>
-            <CampoTexto etiqueta="Modelo" value={modelo} onChangeText={setModelo} />
-          </View>
+        {!!codigoSugerido && codigo === codigoSugerido && (
+          <Text style={styles.ayudaSugerido}>Sugerido según el tipo. Puedes cambiarlo.</Text>
+        )}
+      </View>
+      <CampoTexto
+        etiqueta="Descripción *"
+        value={descripcion}
+        onChangeText={setDescripcion}
+        placeholder="Ej.: Laptop Dell Latitude 5440"
+        autoCapitalize="sentences"
+      />
+      <CampoSeleccion
+        etiqueta="Categoría *"
+        valor={nombreCategoria}
+        placeholder="Elegir categoría"
+        onPress={() => setSelector('categoria')}
+      />
+      <View style={styles.dosColumnas}>
+        <View style={styles.columna}>
+          <CampoTexto etiqueta="Marca" value={marca} onChangeText={setMarca} autoCapitalize="words" />
         </View>
-        <CampoTexto
-          etiqueta="Serie"
-          value={serie}
-          onChangeText={setSerie}
-          autoCapitalize="characters"
-          autoCorrect={false}
-        />
-
-        <Text style={styles.seccion}>Ubicación</Text>
+        <View style={styles.columna}>
+          <CampoTexto etiqueta="Modelo" value={modelo} onChangeText={setModelo} />
+        </View>
+      </View>
+      <CampoTexto
+        etiqueta="Serie"
+        value={serie}
+        onChangeText={setSerie}
+        autoCapitalize="characters"
+        autoCorrect={false}
+      />
+      {pie(0)}
+    </>,
+    <>
+      <View style={styles.conAyuda}>
         <CampoSeleccion
           etiqueta="Responsable"
-          valor={nombre(catalogos.empleados, empleadoId, responsableInicial)}
+          valor={nombreResponsable}
           placeholder="Sin responsable"
           onPress={() => setSelector('empleado')}
           onLimpiar={() => setEmpleadoId(null)}
         />
-        <CampoSeleccion
-          etiqueta="Distrito *"
-          valor={nombre(catalogos.distritos, distritoId, inicial?.distritos?.name)}
-          placeholder="Elegir distrito"
-          onPress={() => setSelector('distrito')}
-        />
-        <CampoSeleccion
-          etiqueta="Departamento *"
-          valor={nombre(catalogos.departamentos, departamentoId, inicial?.departamentos?.name)}
-          placeholder="Elegir departamento"
-          onPress={() => setSelector('departamento')}
-        />
-        <CampoTexto
-          etiqueta="Ubicación física"
-          value={ubicacion}
-          onChangeText={setUbicacion}
-          placeholder="Ej.: Oficina 4, segundo nivel"
-        />
-
-        <Text style={styles.seccion}>Adquisición</Text>
-        <View style={styles.dosColumnas}>
-          <View style={styles.columna}>
-            <CampoFecha etiqueta="Fecha" valor={fecha} onCambiar={setFecha} />
-          </View>
-          <View style={styles.columna}>
-            <CampoTexto
-              etiqueta="Valor (US$)"
-              value={valor}
-              onChangeText={setValor}
-              placeholder="0.00"
-              keyboardType="decimal-pad"
-            />
-          </View>
+        <Text style={styles.ayuda}>Al elegirlo se completan su distrito y departamento.</Text>
+      </View>
+      <CampoSeleccion
+        etiqueta="Distrito *"
+        valor={nombreDistrito}
+        placeholder="Elegir distrito"
+        onPress={() => setSelector('distrito')}
+      />
+      <CampoSeleccion
+        etiqueta="Departamento *"
+        valor={nombreDepartamento}
+        placeholder="Elegir departamento"
+        onPress={() => setSelector('departamento')}
+      />
+      <CampoTexto
+        etiqueta="Ubicación física"
+        value={ubicacion}
+        onChangeText={setUbicacion}
+        placeholder="Ej.: Oficina 4, segundo nivel"
+      />
+      {pie(1)}
+    </>,
+    <>
+      <View style={styles.dosColumnas}>
+        <View style={styles.columna}>
+          <CampoFecha etiqueta="Fecha" valor={fecha} onCambiar={setFecha} />
         </View>
-        <CampoSeleccion
-          etiqueta="Fuente de financiamiento"
-          valor={nombre(catalogos.fuentes, fuenteId, inicial?.fuentes_financiamiento?.name)}
-          placeholder="Sin especificar"
-          onPress={() => setSelector('fuente')}
-          onLimpiar={() => setFuenteId(null)}
-        />
-        <CampoTexto etiqueta="Proveedor" value={proveedor} onChangeText={setProveedor} maxLength={150} />
-        <CampoTexto
-          etiqueta="Documento de respaldo"
-          value={documento}
-          onChangeText={setDocumento}
-          placeholder="N.º de factura u orden de compra"
-          maxLength={60}
-        />
-
-        <Text style={styles.seccion}>Estado</Text>
+        <View style={styles.columna}>
+          <CampoTexto
+            etiqueta="Valor (US$)"
+            value={valor}
+            onChangeText={setValor}
+            placeholder="0.00"
+            keyboardType="decimal-pad"
+          />
+        </View>
+      </View>
+      <CampoSeleccion
+        etiqueta="Fuente de financiamiento"
+        valor={nombreFuente}
+        placeholder="Sin especificar"
+        onPress={() => setSelector('fuente')}
+        onLimpiar={() => setFuenteId(null)}
+      />
+      <CampoTexto etiqueta="Proveedor" value={proveedor} onChangeText={setProveedor} maxLength={150} />
+      <CampoTexto
+        etiqueta="Documento de respaldo"
+        value={documento}
+        onChangeText={setDocumento}
+        placeholder="N.º de factura u orden de compra"
+        maxLength={60}
+      />
+      {pie(2)}
+    </>,
+    <>
+      <View style={styles.conAyuda}>
+        <Text style={styles.etiqueta}>Estado</Text>
         <View style={styles.estados} accessibilityRole="radiogroup">
           {ESTADOS_DEL_FORMULARIO.map((opcion) => {
             const elegido = opcion.valor === estado;
@@ -367,17 +469,64 @@ export function FormularioBien({ inicial, onGuardado }: Props) {
             );
           })}
         </View>
-        <CampoTexto
-          etiqueta="Observaciones"
-          value={observaciones}
-          onChangeText={setObservaciones}
-          multiline
-          style={styles.multilinea}
-        />
+      </View>
+      <CampoTexto
+        etiqueta="Observaciones"
+        value={observaciones}
+        onChangeText={setObservaciones}
+        multiline
+        style={styles.multilinea}
+      />
+      {pie(3)}
+    </>,
+  ];
 
-        <MensajeError mensaje={error} />
-        <Boton titulo={editando ? 'Guardar cambios' : 'Registrar bien'} onPress={guardar} cargando={guardando} />
+  return (
+    <KeyboardAvoidingView style={styles.raiz} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      {!editando && (
+        <Stack.Screen
+          options={{
+            headerRight: () => (
+              <Text style={styles.progreso} accessibilityLabel={`${listos} de ${PASOS.length} pasos listos`}>
+                {listos} de {PASOS.length} listo{listos === 1 ? '' : 's'}
+              </Text>
+            ),
+          }}
+        />
+      )}
+      <ScrollView
+        ref={desplazable}
+        contentContainerStyle={styles.contenido}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="interactive"
+      >
+        {PASOS.map((definicion, indice) => (
+          <PasoPlegable
+            key={definicion.titulo}
+            numero={indice + 1}
+            titulo={definicion.titulo}
+            opcional={'opcional' in definicion}
+            estado={estadoDe(indice)}
+            resumen={resumenes[indice]}
+            onAbrir={() => abrir(indice)}
+            onLayout={(evento) => {
+              posiciones.current[indice] = evento.nativeEvent.layout.y;
+            }}
+          >
+            {campos[indice]}
+          </PasoPlegable>
+        ))}
       </ScrollView>
+
+      <View style={[styles.barra, { paddingBottom: bottom + 16 }]}>
+        <MensajeError mensaje={error} />
+        <Boton
+          titulo={editando ? 'Guardar cambios' : 'Registrar bien'}
+          variante={todoCompleto ? 'primario' : 'secundario'}
+          onPress={guardar}
+          cargando={guardando}
+        />
+      </View>
 
       <HojaOpciones
         visible={!!hoja}
@@ -400,17 +549,31 @@ const styles = StyleSheet.create({
     marginTop: 48,
   },
   contenido: {
-    padding: 20,
-    paddingBottom: 48,
-    gap: 16,
+    padding: 16,
+    paddingBottom: 24,
+    gap: 12,
   },
-  seccion: {
-    marginTop: 8,
-    fontSize: 12,
+  progreso: {
+    fontSize: 13,
     fontWeight: '600',
-    letterSpacing: 0.4,
-    textTransform: 'uppercase',
+    color: '#0f7a4e',
+  },
+  conAyuda: {
+    gap: 6,
+  },
+  ayuda: {
+    fontSize: 13,
     color: colores.textoSuave,
+  },
+  ayudaSugerido: {
+    fontSize: 13,
+    fontWeight: '500',
+    color: '#0f7a4e',
+  },
+  etiqueta: {
+    fontSize: 14,
+    fontWeight: '500',
+    color: colores.texto,
   },
   dosColumnas: {
     flexDirection: 'row',
@@ -425,8 +588,8 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   chip: {
-    height: 38,
-    paddingHorizontal: 14,
+    height: 40,
+    paddingHorizontal: 16,
     borderRadius: 999,
     borderWidth: 1,
     borderColor: colores.borde,
@@ -449,5 +612,13 @@ const styles = StyleSheet.create({
     height: 96,
     paddingTop: 14,
     textAlignVertical: 'top',
+  },
+  barra: {
+    paddingTop: 12,
+    paddingHorizontal: 20,
+    gap: 10,
+    backgroundColor: colores.fondo,
+    borderTopWidth: 1,
+    borderTopColor: colores.borde,
   },
 });
