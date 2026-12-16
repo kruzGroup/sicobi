@@ -22,7 +22,7 @@
     "react-native-safe-area-context": "~5.11.1",
     "react-native-screens": "~4.31.0",
     "react-native-svg": "15.16.0",
-    "react-native-thermal-pos-printer": "^1.6.6",
+    "react-native-thermal-pos-printer": "1.6.6",
     "react-native-url-polyfill": "^4.0.0"
   },
   "devDependencies": {
@@ -30,6 +30,7 @@
     "@types/react": "~19.3.0",
     "eslint": "^9.0.0",
     "eslint-config-expo": "~58.0.4",
+    "patch-package": "^8.0.1",
     "typescript": "~6.0.3"
   },
   "scripts": {
@@ -41,7 +42,8 @@
     "deploy:funciones": "supabase functions deploy usuarios iniciar-sesion --use-api --no-verify-jwt",
     "start:dev": "expo start --dev-client",
     "build:android": "eas build --profile development --platform android",
-    "lint": "expo lint"
+    "lint": "expo lint",
+    "postinstall": "patch-package"
   },
   "private": true
 }

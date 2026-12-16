@@ -1,0 +1,8 @@
+diff --git a/node_modules/react-native-thermal-pos-printer/android/consumer-rules.pro b/node_modules/react-native-thermal-pos-printer/android/consumer-rules.pro
+new file mode 100644
+index 0000000..1f3c5c8
+--- /dev/null
++++ b/node_modules/react-native-thermal-pos-printer/android/consumer-rules.pro
+@@ -0,0 +1,2 @@
++# Reglas para las apps que usan esta librería (el paquete de npm no incluye este archivo).
++-keep class com.reactnativeposprinter.** { *; }
