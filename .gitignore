@@ -44,3 +44,6 @@ yarn-error.*
 supabase/.temp/
 supabase/.db-password
 .env
+
+# configuración local de commits
+sicobiConfigGIT.md
