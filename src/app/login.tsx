@@ -148,8 +148,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   logo: {
-    width: 148,
-    height: 148,
+    width: 208,
+    height: 208,
   },
   titulo: {
     marginTop: 8,
