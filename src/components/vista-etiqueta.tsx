@@ -1,6 +1,6 @@
 import { create } from 'qrcode';
-import { useMemo } from 'react';
-import { Platform, StyleSheet, Text, View } from 'react-native';
+import { useMemo, type Ref } from 'react';
+import { Platform, StyleSheet, Text, View, type ViewInstance } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
 import { contenidoEtiqueta, MEDIDAS, posiciones, type DatosEtiqueta } from '@/lib/etiqueta';
@@ -14,6 +14,8 @@ type Props = {
   datos: DatosEtiqueta;
   /** Ancho en pantalla; el alto es la mitad (50 × 25 mm). */
   ancho?: number;
+  /** Área de la etiqueta sin el borde, para capturarla como imagen e imprimirla. */
+  ref?: Ref<ViewInstance>;
 };
 
 /** Trazado SVG del QR: un cuadrado por módulo oscuro. */
@@ -33,7 +35,7 @@ function trazadoQr(texto: string) {
  * Vista previa a escala de la etiqueta de 50 × 25 mm, con las mismas
  * posiciones y cortes de línea que se envían a la impresora.
  */
-export function VistaEtiqueta({ datos, ancho = 300 }: Props) {
+export function VistaEtiqueta({ datos, ancho = 300, ref }: Props) {
   const { codigo, institucion, descripcion, usuario } = contenidoEtiqueta(datos);
   const qr = useMemo(() => trazadoQr(codigo), [codigo]);
   const escala = ancho / MEDIDAS.ancho;
@@ -52,66 +54,73 @@ export function VistaEtiqueta({ datos, ancho = 300 }: Props) {
 
   return (
     <View
-      style={[styles.etiqueta, { width: ancho, height: puntos(MEDIDAS.alto) }]}
+      style={[styles.etiqueta, { width: ancho + 2 * BORDE, height: puntos(MEDIDAS.alto) + 2 * BORDE }]}
       accessible
       accessibilityLabel={`Vista previa de la etiqueta: ${codigo}, ${descripcion.join(' ')}${usuario ? `, ${usuario}` : ''}`}
     >
-      <Svg
-        width={ladoQr}
-        height={ladoQr}
-        viewBox={`0 0 ${qr.tamano} ${qr.tamano}`}
-        style={{ position: 'absolute', left: puntos(MEDIDAS.xQr), top: puntos(MEDIDAS.yQr) }}
-      >
-        <Path d={qr.trazado} fill="#111111" />
-      </Svg>
+      <View ref={ref} collapsable={false} style={[styles.area, { width: ancho, height: puntos(MEDIDAS.alto) }]}>
+        <Svg
+          width={ladoQr}
+          height={ladoQr}
+          viewBox={`0 0 ${qr.tamano} ${qr.tamano}`}
+          style={{ position: 'absolute', left: puntos(MEDIDAS.xQr), top: puntos(MEDIDAS.yQr) }}
+        >
+          <Path d={qr.trazado} fill="#111111" />
+        </Svg>
 
-      {institucion.map((linea, indice) => (
-        <Text
-          key={`i${indice}`}
-          numberOfLines={1}
-          style={[styles.texto, fuente(8, 12), { left: puntos(MEDIDAS.xTexto), top: puntos(22 + indice * 14) }]}
-        >
-          {linea}
-        </Text>
-      ))}
-      <Text
-        numberOfLines={1}
-        style={[
-          styles.texto,
-          styles.codigo,
-          codigoGrande ? fuente(12, 20) : { ...fuente(8, 24), transform: [{ scaleY: 2 }] },
-          { left: puntos(MEDIDAS.xTexto), top: puntos(yCodigo) },
-        ]}
-      >
-        {codigo}
-      </Text>
-      {descripcion.map((linea, indice) => (
-        <Text
-          key={`d${indice}`}
-          numberOfLines={1}
-          style={[styles.texto, fuente(8, 12), { left: puntos(MEDIDAS.xTexto), top: puntos(yDescripcion + indice * 16) }]}
-        >
-          {linea}
-        </Text>
-      ))}
-      {!!usuario && (
+        {institucion.map((linea, indice) => (
+          <Text
+            key={`i${indice}`}
+            numberOfLines={1}
+            style={[styles.texto, fuente(8, 12), { left: puntos(MEDIDAS.xTexto), top: puntos(22 + indice * 14) }]}
+          >
+            {linea}
+          </Text>
+        ))}
         <Text
           numberOfLines={1}
-          style={[styles.texto, fuente(8, 12), { left: puntos(MEDIDAS.xTexto), top: puntos(yUsuario) }]}
+          style={[
+            styles.texto,
+            styles.codigo,
+            codigoGrande ? fuente(12, 20) : { ...fuente(8, 24), transform: [{ scaleY: 2 }] },
+            { left: puntos(MEDIDAS.xTexto), top: puntos(yCodigo) },
+          ]}
         >
-          {usuario}
+          {codigo}
         </Text>
-      )}
+        {descripcion.map((linea, indice) => (
+          <Text
+            key={`d${indice}`}
+            numberOfLines={1}
+            style={[styles.texto, fuente(8, 12), { left: puntos(MEDIDAS.xTexto), top: puntos(yDescripcion + indice * 16) }]}
+          >
+            {linea}
+          </Text>
+        ))}
+        {!!usuario && (
+          <Text
+            numberOfLines={1}
+            style={[styles.texto, fuente(8, 12), { left: puntos(MEDIDAS.xTexto), top: puntos(yUsuario) }]}
+          >
+            {usuario}
+          </Text>
+        )}
+      </View>
     </View>
   );
 }
 
+const BORDE = 1;
+
 const styles = StyleSheet.create({
+  area: {
+    backgroundColor: '#ffffff',
+  },
   etiqueta: {
     alignSelf: 'center',
     backgroundColor: '#ffffff',
     borderRadius: 6,
-    borderWidth: 1,
+    borderWidth: BORDE,
     borderColor: colores.borde,
     overflow: 'hidden',
     shadowColor: '#0f172a',

@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import Constants, { ExecutionEnvironment } from 'expo-constants';
-import { PermissionsAndroid, Platform } from 'react-native';
+import type { RefObject } from 'react';
+import { PermissionsAndroid, Platform, type ViewInstance } from 'react-native';
 import type PosPrinter from 'react-native-thermal-pos-printer';
 
 import { generarEtiqueta, type DatosEtiqueta, type Lenguaje } from '@/lib/etiqueta';
@@ -122,8 +123,37 @@ async function conectar(impresora: Modulo, guardada: ImpresoraGuardada, forzar =
   }
 }
 
+/**
+ * Imagen PNG en base64 de la vista previa de la etiqueta. Las impresoras de
+ * tickets (ESC/POS) la imprimen tal cual, así sale igual que en pantalla.
+ */
+export type CapturarEtiqueta = () => Promise<string>;
+
+// La librería reduce la imagen a la mitad al leerla y la ajusta a 384 puntos
+// (el ancho del rollo de 58 mm): se captura al doble para no perder nitidez.
+const ANCHO_CAPTURA = 768;
+
+/** Captura de una vista previa de etiqueta (`VistaEtiqueta` con `ref`). */
+export function capturaDe(vista: RefObject<ViewInstance | null>): CapturarEtiqueta {
+  return async () => {
+    // Se carga aquí: una app instalada sin este módulo nativo no se cierra al abrir.
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { captureRef } = require('react-native-view-shot') as {
+      captureRef: (vista: unknown, opciones: object) => Promise<string>;
+    };
+    return captureRef(vista, { format: 'png', result: 'base64', width: ANCHO_CAPTURA, height: ANCHO_CAPTURA / 2 });
+  };
+}
+
+// Avance de papel entre copias para poder cortarlas (ESC d n).
+const AVANCE_ENTRE_COPIAS = [0x1b, 0x64, 0x03];
+
 /** Envía una o varias etiquetas a la impresora guardada. */
-export async function imprimirEtiquetas(guardada: ImpresoraGuardada, etiquetas: DatosEtiqueta[]): Promise<void> {
+export async function imprimirEtiquetas(
+  guardada: ImpresoraGuardada,
+  etiquetas: DatosEtiqueta[],
+  capturar?: CapturarEtiqueta,
+): Promise<void> {
   const impresora = obtenerModulo();
   await pedirPermisos();
   try {
@@ -132,9 +162,25 @@ export async function imprimirEtiquetas(guardada: ImpresoraGuardada, etiquetas: 
     throw errorDeBluetooth(error, 'No se pudo iniciar el Bluetooth.');
   }
 
+  // La imagen se captura una vez: todas las copias son la misma etiqueta.
+  let imagen: string | null = null;
+  if (guardada.lenguaje === 'escpos' && capturar) {
+    try {
+      imagen = await capturar();
+    } catch {
+      throw new ErrorDeImpresion('No se pudo preparar la imagen de la etiqueta. Intenta de nuevo.');
+    }
+  }
+
   const enviar = async () => {
     for (const datos of etiquetas) {
-      await impresora.printRaw(Array.from(generarEtiqueta(guardada.lenguaje, datos)));
+      if (imagen) {
+        // La librería la ajusta al ancho del rollo de 58 mm y la envía por partes.
+        await impresora.printImage(imagen, { align: 'CENTER' });
+        await impresora.sendRawCommand(AVANCE_ENTRE_COPIAS);
+      } else {
+        await impresora.printRaw(Array.from(generarEtiqueta(guardada.lenguaje, datos)));
+      }
     }
   };
 

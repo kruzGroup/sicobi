@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
-import { useEffect, useState } from 'react';
-import { Modal, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { Modal, Pressable, StyleSheet, Text, View, useWindowDimensions, type ViewInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Boton } from '@/components/boton';
@@ -9,6 +9,7 @@ import { MensajeError } from '@/components/mensaje-error';
 import { VistaEtiqueta } from '@/components/vista-etiqueta';
 import { LENGUAJES, type DatosEtiqueta } from '@/lib/etiqueta';
 import {
+  capturaDe,
   EN_EXPO_GO,
   ErrorDeImpresion,
   imprimirEtiquetas,
@@ -39,6 +40,7 @@ export function HojaImpresion({ visible, codigo, descripcion, usuario, onCerrar 
   const [imprimiendo, setImprimiendo] = useState(false);
   const [enviada, setEnviada] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const vista = useRef<ViewInstance>(null);
 
   useEffect(() => {
     if (!visible) return;
@@ -62,7 +64,7 @@ export function HojaImpresion({ visible, codigo, descripcion, usuario, onCerrar 
     setImprimiendo(true);
     setError(null);
     try {
-      await imprimirEtiquetas(impresora, Array.from({ length: copias }, () => datos));
+      await imprimirEtiquetas(impresora, Array.from({ length: copias }, () => datos), capturaDe(vista));
       setEnviada(true);
     } catch (excepcion) {
       setError(excepcion instanceof ErrorDeImpresion ? excepcion.message : 'No se pudo imprimir la etiqueta.');
@@ -78,7 +80,7 @@ export function HojaImpresion({ visible, codigo, descripcion, usuario, onCerrar 
         <Text style={styles.titulo}>Imprimir etiqueta</Text>
 
         <View style={styles.vista}>
-          <VistaEtiqueta datos={datos} ancho={Math.min(width - 64, 340)} />
+          <VistaEtiqueta ref={vista} datos={datos} ancho={Math.min(width - 64, 340)} />
           <Text style={styles.medida}>50 × 25 mm · vista a escala</Text>
         </View>
 

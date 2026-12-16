@@ -1,12 +1,13 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions, type ViewInstance } from 'react-native';
 
 import { Boton } from '@/components/boton';
 import { VistaEtiqueta } from '@/components/vista-etiqueta';
 import { MensajeError } from '@/components/mensaje-error';
 import { LENGUAJES, type Lenguaje } from '@/lib/etiqueta';
 import {
+  capturaDe,
   EN_EXPO_GO,
   ErrorDeImpresion,
   guardarImpresora,
@@ -31,6 +32,7 @@ export default function Impresora() {
   const [imprimiendo, setImprimiendo] = useState(false);
   const [aviso, setAviso] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const vista = useRef<ViewInstance>(null);
   const { width } = useWindowDimensions();
   const [institucion, setInstitucion] = useState('');
   const muestra = { codigo: '112501231230-00', descripcion: 'Etiqueta de prueba', institucion, usuario: 'Nombre Apellido' };
@@ -83,7 +85,7 @@ export default function Impresora() {
     setAviso(null);
     setImprimiendo(true);
     try {
-      await imprimirEtiquetas(guardada, [muestra]);
+      await imprimirEtiquetas(guardada, [muestra], capturaDe(vista));
       setAviso('Etiqueta de prueba enviada. Si sale en blanco o con símbolos raros, prueba otro tipo de impresora.');
     } catch (excepcion) {
       setError(mensajeDe(excepcion));
@@ -112,7 +114,7 @@ export default function Impresora() {
       <View style={styles.grupo}>
         <Text style={styles.tituloGrupo}>Etiqueta de prueba</Text>
         <View style={styles.vista}>
-          <VistaEtiqueta datos={muestra} ancho={Math.min(width - 64, 340)} />
+          <VistaEtiqueta ref={vista} datos={muestra} ancho={Math.min(width - 64, 340)} />
           <Text style={styles.detalle}>50 × 25 mm · vista a escala</Text>
         </View>
       </View>
