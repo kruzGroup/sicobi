@@ -19,7 +19,9 @@ import { FilaBien } from '@/components/fila-bien';
 import { MensajeError } from '@/components/mensaje-error';
 import { Presionable } from '@/components/presionable';
 import { HojaOpciones, type Opcion } from '@/components/hoja-opciones';
-import { COLUMNAS_LISTA, ESTADOS, type BienResumen, type EstadoBien } from '@/lib/bienes';
+import { COLUMNAS_LISTA, ESTADOS, estadoDe, type BienResumen, type EstadoBien } from '@/lib/bienes';
+import { exportarBienesPdf, puedeExportarPdf } from '@/lib/reporte-pdf';
+import { useDialogo } from '@/components/dialogo';
 import { useSesion } from '@/lib/sesion';
 import { supabase } from '@/lib/supabase';
 import { formatearDinero, plural, sinAcentos } from '@/lib/texto';
@@ -51,6 +53,8 @@ export default function Bienes() {
   const [cargando, setCargando] = useState(true);
   const [refrescando, setRefrescando] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [exportando, setExportando] = useState(false);
+  const { avisar } = useDialogo();
 
   const lista = useRef<FlatList<BienResumen>>(null);
   const campoBusqueda = useRef<TextInputInstance>(null);
@@ -146,6 +150,34 @@ export default function Bienes() {
   const nombreDistrito = distritos.find((distrito) => distrito.id === distritoId)?.name;
   const hayFiltros = !!busqueda.trim() || estado !== 'todos' || distritoId !== null;
 
+  /** Exporta a PDF exactamente lo que se ve en la lista (con los filtros aplicados). */
+  const exportar = async () => {
+    if (exportando) return;
+    if (!puedeExportarPdf()) {
+      avisar({
+        titulo: 'PDF no disponible aquí',
+        mensaje: 'Esta versión de Expo Go no incluye la generación de PDF. Funciona en la app instalada.',
+        tono: 'aviso',
+        icono: 'document-text-outline',
+      });
+      return;
+    }
+    setExportando(true);
+    setError(null);
+    const filtros = [
+      nombreDistrito ? `Distrito: ${nombreDistrito}` : null,
+      estado !== 'todos' ? `Estado: ${estadoDe(estado).etiqueta}` : null,
+      busqueda.trim() ? `Búsqueda: «${busqueda.trim()}»` : null,
+    ].filter((filtro): filtro is string => !!filtro);
+    try {
+      await exportarBienesPdf({ bienes: filtrados, filtros, usuario: perfil?.usuario });
+    } catch {
+      setError('No se pudo generar el PDF. Intenta de nuevo.');
+    } finally {
+      setExportando(false);
+    }
+  };
+
   return (
     <View style={styles.pantalla}>
       <View style={styles.cabecera}>
@@ -216,7 +248,30 @@ export default function Bienes() {
           })}
         </ScrollView>
 
-        {!cargando && bienes.length > 0 && <Text style={styles.resumen}>{resumen}</Text>}
+        {!cargando && bienes.length > 0 && (
+          <View style={styles.filaResumen}>
+            <Text style={styles.resumen} numberOfLines={1}>
+              {resumen}
+            </Text>
+            <Presionable
+              onPress={exportar}
+              hitSlop={8}
+              disabled={exportando || filtrados.length === 0}
+              escala={0.95}
+              accessibilityRole="button"
+              accessibilityLabel={`Exportar ${plural(filtrados.length, 'bien', 'bienes')} a PDF`}
+              accessibilityState={{ busy: exportando, disabled: filtrados.length === 0 }}
+              style={[styles.botonPdf, filtrados.length === 0 && styles.botonPdfInactivo]}
+            >
+              {exportando ? (
+                <ActivityIndicator size="small" color={colores.azul} />
+              ) : (
+                <Ionicons name="document-text-outline" size={16} color={colores.azul} />
+              )}
+              <Text style={styles.textoPdf}>PDF</Text>
+            </Presionable>
+          </View>
+        )}
         <MensajeError mensaje={error} />
       </View>
 
@@ -342,9 +397,36 @@ const useEstilos = crearEstilos((colores) => ({
     fontWeight: '500',
     color: colores.azul,
   },
+  filaResumen: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
   resumen: {
+    flex: 1,
     fontSize: 13,
     color: colores.textoSuave,
+  },
+  botonPdf: {
+    height: 32,
+    minWidth: 72,
+    paddingHorizontal: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: colores.borde,
+    backgroundColor: colores.fondo,
+  },
+  botonPdfInactivo: {
+    opacity: 0.5,
+  },
+  textoPdf: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: colores.azul,
   },
   contenedorLista: {
     flex: 1,
