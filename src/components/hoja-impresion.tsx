@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { Modal, Pressable, StyleSheet, Text, View, useWindowDimensions, type ViewInstance } from 'react-native';
+import { Modal, Pressable, Text, View, useWindowDimensions, type ViewInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Boton } from '@/components/boton';
@@ -17,7 +17,7 @@ import {
   type ImpresoraGuardada,
 } from '@/lib/impresora';
 import { useSesion } from '@/lib/sesion';
-import { colores } from '@/theme';
+import { crearEstilos, useColores } from '@/theme';
 
 type Props = {
   visible: boolean;
@@ -32,6 +32,8 @@ const MAXIMO_COPIAS = 10;
 
 /** Hoja con la vista previa de la etiqueta, el número de copias y el botón de imprimir. */
 export function HojaImpresion({ visible, codigo, descripcion, distrito, onCerrar }: Props) {
+  const styles = useEstilos();
+  const colores = useColores();
   // La etiqueta lleva el @usuario de quien la imprime.
   const usuario = useSesion().perfil?.usuario;
   const { bottom } = useSafeAreaInsets();
@@ -142,10 +144,10 @@ export function HojaImpresion({ visible, codigo, descripcion, distrito, onCerrar
   );
 }
 
-const styles = StyleSheet.create({
+const useEstilos = crearEstilos((colores) => ({
   fondo: {
     flex: 1,
-    backgroundColor: 'rgba(15, 23, 42, 0.35)',
+    backgroundColor: colores.velo,
   },
   hoja: {
     backgroundColor: colores.fondo,
@@ -181,7 +183,7 @@ const styles = StyleSheet.create({
   nota: {
     fontSize: 13,
     lineHeight: 18,
-    color: '#8a500c',
+    color: colores.naranjaTexto,
   },
   fila: {
     flexDirection: 'row',
@@ -231,6 +233,6 @@ const styles = StyleSheet.create({
   },
   exito: {
     fontSize: 14,
-    color: '#0d6b44',
+    color: colores.verdeTexto,
   },
-});
+}));

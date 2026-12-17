@@ -1,20 +1,10 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useEffect, useMemo, useState } from 'react';
-import {
-  KeyboardAvoidingView,
-  Modal,
-  Platform,
-  Pressable,
-  FlatList,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import { KeyboardAvoidingView, Modal, Platform, Pressable, FlatList, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { sinAcentos } from '@/lib/texto';
-import { colores } from '@/theme';
+import { crearEstilos, useColores } from '@/theme';
 
 export type Opcion = { id: number; name: string; detalle?: string };
 
@@ -34,6 +24,8 @@ const MINIMO_PARA_BUSCAR = 8;
 
 /** Hoja inferior para elegir una opción de un catálogo. */
 export function HojaOpciones({ visible, titulo, opciones, elegido, opcionVacia, onElegir, onCerrar }: Props) {
+  const styles = useEstilos();
+  const colores = useColores();
   const { bottom } = useSafeAreaInsets();
   const [busqueda, setBusqueda] = useState('');
 
@@ -110,13 +102,13 @@ export function HojaOpciones({ visible, titulo, opciones, elegido, opcionVacia, 
   );
 }
 
-const styles = StyleSheet.create({
+const useEstilos = crearEstilos((colores) => ({
   raiz: {
     flex: 1,
   },
   fondo: {
     flex: 1,
-    backgroundColor: 'rgba(15, 23, 42, 0.35)',
+    backgroundColor: colores.velo,
   },
   hoja: {
     backgroundColor: colores.fondo,
@@ -194,4 +186,4 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     color: colores.textoSuave,
   },
-});
+}));

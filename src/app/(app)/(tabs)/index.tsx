@@ -3,16 +3,22 @@ import { Image, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Aparecer } from '@/components/aparecer';
 import { InsigniaRol } from '@/components/insignia';
 import { useSesion } from '@/lib/sesion';
-import { colores } from '@/theme';
+import { crearEstilos, useTemaOscuro } from '@/theme';
+
+/** Logo a color para el tema claro y en blanco para el oscuro. */
+const LOGO = require('../../../../assets/logo.png');
+const LOGO_BLANCO = require('../../../../assets/logo-blanco.png');
 
 export default function Inicio() {
+  const styles = useEstilos();
+  const oscuro = useTemaOscuro();
   const { perfil } = useSesion();
 
   return (
     <ScrollView contentContainerStyle={styles.contenido}>
       <Aparecer orden={0} style={styles.tarjeta}>
         <Image
-          source={require('../../../../assets/logo.png')}
+          source={oscuro ? LOGO_BLANCO : LOGO}
           style={styles.logo}
           resizeMode="contain"
           accessibilityIgnoresInvertColors
@@ -32,7 +38,7 @@ export default function Inicio() {
   );
 }
 
-const styles = StyleSheet.create({
+const useEstilos = crearEstilos((colores) => ({
   contenido: {
     padding: 16,
   },
@@ -67,4 +73,4 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     marginTop: 6,
   },
-});
+}));

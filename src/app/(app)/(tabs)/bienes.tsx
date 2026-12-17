@@ -8,7 +8,6 @@ import {
   Pressable,
   RefreshControl,
   ScrollView,
-  StyleSheet,
   Text,
   TextInput,
   View,
@@ -23,7 +22,7 @@ import { COLUMNAS_LISTA, ESTADOS, type BienResumen, type EstadoBien } from '@/li
 import { useSesion } from '@/lib/sesion';
 import { supabase } from '@/lib/supabase';
 import { formatearDinero, plural, sinAcentos } from '@/lib/texto';
-import { colores, movimiento } from '@/theme';
+import { crearEstilos, movimiento, useColores } from '@/theme';
 
 type FiltroEstado = 'todos' | EstadoBien;
 
@@ -36,6 +35,8 @@ const FILTROS: { valor: FiltroEstado; etiqueta: string }[] = [
 const MAXIMO_ESCALONADO = 8;
 
 export default function Bienes() {
+  const styles = useEstilos();
+  const colores = useColores();
   const navigation = useNavigation();
   const { perfil } = useSesion();
   const puedeRegistrar = !!perfil && perfil.rol !== 'consulta';
@@ -70,7 +71,7 @@ export default function Bienes() {
           )
         : undefined,
     });
-  }, [navigation, puedeRegistrar]);
+  }, [navigation, puedeRegistrar, colores.azul, styles.botonNuevo]);
 
   const cargar = useCallback(async () => {
     const [respuestaBienes, respuestaDistritos] = await Promise.all([
@@ -259,7 +260,7 @@ export default function Bienes() {
   );
 }
 
-const styles = StyleSheet.create({
+const useEstilos = crearEstilos((colores) => ({
   pantalla: {
     flex: 1,
     backgroundColor: colores.superficie,
@@ -309,7 +310,7 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   chipElegido: {
-    backgroundColor: colores.azul,
+    backgroundColor: colores.primario,
     borderColor: colores.azul,
   },
   chipTexto: {
@@ -318,12 +319,12 @@ const styles = StyleSheet.create({
     color: colores.texto,
   },
   chipTextoElegido: {
-    color: colores.fondo,
+    color: colores.sobreColor,
   },
   chipDistrito: {
     paddingHorizontal: 12,
     borderColor: colores.azul,
-    backgroundColor: '#eef2fb',
+    backgroundColor: colores.azulFondo,
   },
   chipDistritoTexto: {
     fontSize: 14,
@@ -360,4 +361,4 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: colores.textoSuave,
   },
-});
+}));

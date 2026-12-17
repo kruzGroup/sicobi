@@ -15,9 +15,11 @@ import { CampoTexto } from '@/components/campo-texto';
 import { MensajeError } from '@/components/mensaje-error';
 import { supabase } from '@/lib/supabase';
 import type { Parametro } from '@/lib/tipos';
-import { colores } from '@/theme';
+import { crearEstilos, useColores } from '@/theme';
 
 export default function Parametros() {
+  const styles = useEstilos();
+  const colores = useColores();
   const [parametros, setParametros] = useState<Parametro[]>([]);
   const [valores, setValores] = useState<Record<string, string>>({});
   const [cargando, setCargando] = useState(true);
@@ -109,7 +111,7 @@ export default function Parametros() {
   );
 }
 
-const styles = StyleSheet.create({
+const useEstilos = crearEstilos((colores) => ({
   pantalla: {
     flex: 1,
   },
@@ -136,4 +138,4 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: colores.textoSuave,
   },
-});
+}));

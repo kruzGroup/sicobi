@@ -1,19 +1,24 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
 import { InsigniaRol } from '@/components/insignia';
 import { Presionable } from '@/components/presionable';
 import type { Perfil, Rol } from '@/lib/tipos';
 import { etiquetaDeRol } from '@/lib/tipos';
-import { colores } from '@/theme';
+import { crearEstilos, useColores, type Colores } from '@/theme';
 
-const COLOR_DE_AVATAR: Record<Rol, { fondo: string; texto: string }> = {
-  superadmin: { fondo: '#5b2ea6', texto: '#ffffff' },
-  admin: { fondo: colores.azul, texto: '#ffffff' },
-  usuario: { fondo: '#0f7a4e', texto: '#ffffff' },
-  consulta: { fondo: '#fdf3e6', texto: '#8a500c' },
-};
-
-const AVATAR_INACTIVO = { fondo: '#e2e8f0', texto: '#475569' };
+/** Avatar lleno con iniciales blancas; el de consulta y el inactivo siguen el tema. */
+function colorDeAvatar(rol: Rol, colores: Colores): { fondo: string; texto: string } {
+  switch (rol) {
+    case 'superadmin':
+      return { fondo: '#5b2ea6', texto: '#ffffff' };
+    case 'admin':
+      return { fondo: colores.primario, texto: colores.sobreColor };
+    case 'usuario':
+      return { fondo: '#0f7a4e', texto: '#ffffff' };
+    case 'consulta':
+      return { fondo: colores.naranjaFondo, texto: colores.naranjaTexto };
+  }
+}
 
 export function iniciales(nombre: string): string {
   return nombre
@@ -40,7 +45,11 @@ type Props = {
  * del rol, punto de estado, nombre corto y rol.
  */
 export function TarjetaUsuario({ usuario, onPress }: Props) {
-  const avatar = usuario.activo ? COLOR_DE_AVATAR[usuario.rol] : AVATAR_INACTIVO;
+  const styles = useEstilos();
+  const colores = useColores();
+  const avatar = usuario.activo
+    ? colorDeAvatar(usuario.rol, colores)
+    : { fondo: colores.grisFondo, texto: colores.textoMedio };
   const estado = usuario.activo ? 'Activo' : 'Inactivo';
 
   return (
@@ -76,7 +85,7 @@ export function TarjetaUsuario({ usuario, onPress }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const useEstilos = crearEstilos((colores) => ({
   tarjeta: {
     alignItems: 'center',
     gap: 10,
@@ -85,9 +94,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     borderRadius: 18,
     borderWidth: 1,
-    borderColor: '#e8edf3',
+    borderColor: colores.bordeSuave,
     backgroundColor: colores.fondo,
-    shadowColor: '#0f172a',
+    shadowColor: colores.sombra,
     shadowOpacity: 0.05,
     shadowRadius: 8,
     shadowOffset: { width: 0, height: 3 },
@@ -132,4 +141,4 @@ const styles = StyleSheet.create({
   atenuado: {
     opacity: 0.6,
   },
-});
+}));

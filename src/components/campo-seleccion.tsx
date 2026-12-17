@@ -1,8 +1,8 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import type { ComponentProps } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
-import { colores } from '@/theme';
+import { crearEstilos, useColores } from '@/theme';
 
 type Props = {
   etiqueta: string;
@@ -18,6 +18,8 @@ type Props = {
  * Campo que se ve como uno de texto pero abre una lista u otro selector.
  */
 export function CampoSeleccion({ etiqueta, valor, placeholder, onPress, icono = 'chevron-down', onLimpiar }: Props) {
+  const styles = useEstilos();
+  const colores = useColores();
   return (
     <View style={styles.contenedor}>
       <Text style={styles.etiqueta}>{etiqueta}</Text>
@@ -43,7 +45,7 @@ export function CampoSeleccion({ etiqueta, valor, placeholder, onPress, icono = 
   );
 }
 
-const styles = StyleSheet.create({
+const useEstilos = crearEstilos((colores) => ({
   contenedor: {
     gap: 6,
   },
@@ -75,4 +77,4 @@ const styles = StyleSheet.create({
   placeholder: {
     color: colores.textoSuave,
   },
-});
+}));

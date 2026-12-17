@@ -1,10 +1,10 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import type { PropsWithChildren } from 'react';
-import { StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
+import { Text, View, type LayoutChangeEvent } from 'react-native';
 
 import { Aparecer } from '@/components/aparecer';
 import { Presionable } from '@/components/presionable';
-import { colores } from '@/theme';
+import { crearEstilos, useColores } from '@/theme';
 
 export type EstadoPaso = 'listo' | 'actual' | 'pendiente';
 
@@ -24,6 +24,8 @@ type Props = PropsWithChildren<{
  * número (o un check si ya está listo) y un resumen de lo que se llenó.
  */
 export function PasoPlegable({ numero, titulo, estado, resumen, opcional, onAbrir, onLayout, children }: Props) {
+  const styles = useEstilos();
+  const colores = useColores();
   if (estado === 'actual') {
     return (
       <View style={[styles.tarjeta, styles.abierta]} onLayout={onLayout}>
@@ -55,7 +57,7 @@ export function PasoPlegable({ numero, titulo, estado, resumen, opcional, onAbri
       >
         <View style={[styles.indicador, listo ? styles.indicadorListo : styles.indicadorPendiente]}>
           {listo ? (
-            <Ionicons name="checkmark" size={16} color={colores.fondo} />
+            <Ionicons name="checkmark" size={16} color={colores.sobreColor} />
           ) : (
             <Text style={styles.numeroPendiente}>{numero}</Text>
           )}
@@ -78,7 +80,7 @@ export function PasoPlegable({ numero, titulo, estado, resumen, opcional, onAbri
   );
 }
 
-const styles = StyleSheet.create({
+const useEstilos = crearEstilos((colores) => ({
   tarjeta: {
     borderRadius: 16,
     borderWidth: 1,
@@ -115,19 +117,19 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   indicadorActual: {
-    backgroundColor: colores.azul,
+    backgroundColor: colores.primario,
   },
   indicadorListo: {
     backgroundColor: colores.verde,
   },
   indicadorPendiente: {
     borderWidth: 1.5,
-    borderColor: '#cbd5e1',
+    borderColor: colores.bordeFuerte,
   },
   numeroActual: {
     fontSize: 14,
     fontWeight: '700',
-    color: colores.fondo,
+    color: colores.sobreColor,
   },
   numeroPendiente: {
     fontSize: 14,
@@ -146,7 +148,7 @@ const styles = StyleSheet.create({
   },
   tituloPendiente: {
     fontWeight: '500',
-    color: '#475569',
+    color: colores.textoMedio,
   },
   resumen: {
     fontSize: 13,
@@ -160,11 +162,11 @@ const styles = StyleSheet.create({
   opcional: {
     fontSize: 12,
     fontWeight: '500',
-    color: '#475569',
+    color: colores.textoMedio,
     paddingHorizontal: 8,
     paddingVertical: 4,
     borderRadius: 999,
-    backgroundColor: '#f1f5f9',
+    backgroundColor: colores.grisFondo,
     overflow: 'hidden',
   },
-});
+}));

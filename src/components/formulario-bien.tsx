@@ -6,7 +6,6 @@ import {
   LayoutAnimation,
   Platform,
   ScrollView,
-  StyleSheet,
   Text,
   View,
   type ScrollViewInstance,
@@ -25,7 +24,7 @@ import { ESTADOS, type BienDetalle, type EstadoBien } from '@/lib/bienes';
 import { supabase } from '@/lib/supabase';
 import { formatearDinero, formatearFecha } from '@/lib/texto';
 import { useReducirMovimiento } from '@/lib/use-reducir-movimiento';
-import { colores } from '@/theme';
+import { crearEstilos, useColores } from '@/theme';
 
 type Empleado = Opcion & { departamento_id: number | null; distrito_id: number | null };
 type TipoBien = Opcion & { code: string; categoria_id: number | null };
@@ -111,6 +110,8 @@ async function cargarCatalogos(): Promise<Catalogos> {
  * departamento.
  */
 export function FormularioBien({ inicial, codigoInicial, onGuardado }: Props) {
+  const styles = useEstilos();
+  const colores = useColores();
   const editando = !!inicial;
   const { bottom } = useSafeAreaInsets();
   const reducirMovimiento = useReducirMovimiento();
@@ -543,7 +544,7 @@ export function FormularioBien({ inicial, codigoInicial, onGuardado }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const useEstilos = crearEstilos((colores) => ({
   raiz: {
     flex: 1,
   },
@@ -558,7 +559,7 @@ const styles = StyleSheet.create({
   progreso: {
     fontSize: 13,
     fontWeight: '600',
-    color: '#0f7a4e',
+    color: colores.verdeOscuro,
   },
   conAyuda: {
     gap: 6,
@@ -570,7 +571,7 @@ const styles = StyleSheet.create({
   ayudaSugerido: {
     fontSize: 13,
     fontWeight: '500',
-    color: '#0f7a4e',
+    color: colores.verdeOscuro,
   },
   etiqueta: {
     fontSize: 14,
@@ -599,7 +600,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   chipElegido: {
-    backgroundColor: colores.azul,
+    backgroundColor: colores.primario,
     borderColor: colores.azul,
   },
   chipTexto: {
@@ -608,7 +609,7 @@ const styles = StyleSheet.create({
     color: colores.texto,
   },
   chipTextoElegido: {
-    color: colores.fondo,
+    color: colores.sobreColor,
   },
   multilinea: {
     height: 96,
@@ -623,4 +624,4 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: colores.borde,
   },
-});
+}));

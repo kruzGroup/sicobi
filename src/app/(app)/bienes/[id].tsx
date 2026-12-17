@@ -21,7 +21,7 @@ import { useSesion } from '@/lib/sesion';
 import { supabase } from '@/lib/supabase';
 import { esHoy, formatearDinero, formatearFecha, haceCuanto } from '@/lib/texto';
 import { useReducirMovimiento } from '@/lib/use-reducir-movimiento';
-import { colores, movimiento } from '@/theme';
+import { crearEstilos, movimiento, useColores } from '@/theme';
 
 async function usuarioDe(id: string | null): Promise<string | null> {
   if (!id) return null;
@@ -35,6 +35,7 @@ function Dato({ etiqueta, valor, mono = false, ultimo = false }: {
   mono?: boolean;
   ultimo?: boolean;
 }) {
+  const styles = useEstilos();
   if (!valor) return null;
   return (
     <View style={[styles.dato, !ultimo && styles.datoConLinea]}>
@@ -45,6 +46,7 @@ function Dato({ etiqueta, valor, mono = false, ultimo = false }: {
 }
 
 function Seccion({ titulo, datos }: { titulo: string; datos: [string, string | null | undefined, boolean?][] }) {
+  const styles = useEstilos();
   const visibles = datos.filter(([, valor]) => !!valor);
   if (!visibles.length) return null;
 
@@ -59,6 +61,8 @@ function Seccion({ titulo, datos }: { titulo: string; datos: [string, string | n
 }
 
 export default function DetalleBien() {
+  const styles = useEstilos();
+  const colores = useColores();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { perfil } = useSesion();
   const { bottom } = useSafeAreaInsets();
@@ -164,7 +168,7 @@ export default function DetalleBien() {
   }
 
   const estado = estadoDe(bien.estado);
-  const categoria = estiloDeCategoria(bien.categorias?.name);
+  const categoria = estiloDeCategoria(bien.categorias?.name, colores);
   const verificadoHoy = !!bien.verificado_at && esHoy(bien.verificado_at);
   const descargado = bien.estado === 'descargado';
   const responsable = bien.empleados ? `${bien.empleados.name} ${bien.empleados.lastname}` : null;
@@ -224,19 +228,19 @@ export default function DetalleBien() {
           <Animated.View
             style={[
               styles.franja,
-              { backgroundColor: color('#fdf3e6', '#e8f6ef'), borderColor: color('#f3d9b5', '#bfe5d2') },
+              { backgroundColor: color(colores.naranjaFondo, colores.verdeFondo), borderColor: color(colores.naranjaBorde, colores.verdeBorde) },
             ]}
           >
             <Animated.View
               style={[
                 styles.franjaIcono,
-                { backgroundColor: color('#c27a17', colores.verde), transform: [{ scale: escalaCheck }] },
+                { backgroundColor: color(colores.naranjaFuerte, colores.verde), transform: [{ scale: escalaCheck }] },
               ]}
             >
-              <Ionicons name={verificadoHoy ? 'checkmark' : 'time-outline'} size={18} color={colores.fondo} />
+              <Ionicons name={verificadoHoy ? 'checkmark' : 'time-outline'} size={18} color={colores.sobreColor} />
             </Animated.View>
             <Animated.View style={[styles.franjaTextos, { opacity: textoFranja }]}>
-              <Text style={[styles.franjaTitulo, { color: verificadoHoy ? '#0d6b44' : '#8a500c' }]}>
+              <Text style={[styles.franjaTitulo, { color: verificadoHoy ? colores.verdeTexto : colores.naranjaTexto }]}>
                 {tituloFranja}
               </Text>
               <Text style={styles.franjaDetalle}>{detalleFranja}</Text>
@@ -306,10 +310,10 @@ export default function DetalleBien() {
             ]}
           >
             {verificando ? (
-              <ActivityIndicator color={colores.fondo} />
+              <ActivityIndicator color={colores.sobreColor} />
             ) : (
               <Animated.View style={[styles.botonContenido, { opacity: textoFranja }]}>
-                <Ionicons name="checkmark" size={20} color={verificadoHoy ? '#0d6b44' : colores.fondo} />
+                <Ionicons name="checkmark" size={20} color={verificadoHoy ? colores.verdeTexto : colores.sobreColor} />
                 <Text style={[styles.botonTexto, verificadoHoy && styles.botonTextoVerificado]}>
                   {verificadoHoy ? 'Verificado' : 'Verificar'}
                 </Text>
@@ -329,7 +333,7 @@ export default function DetalleBien() {
   );
 }
 
-const styles = StyleSheet.create({
+const useEstilos = crearEstilos((colores) => ({
   pantalla: {
     flex: 1,
     backgroundColor: colores.superficie,
@@ -364,7 +368,7 @@ const styles = StyleSheet.create({
   codigo: {
     fontFamily: FUENTE_MONO,
     fontSize: 13,
-    color: '#475569',
+    color: colores.textoMedio,
   },
   titulo: {
     fontSize: 24,
@@ -374,7 +378,7 @@ const styles = StyleSheet.create({
   },
   subtitulo: {
     fontSize: 14,
-    color: '#475569',
+    color: colores.textoMedio,
   },
   franja: {
     flexDirection: 'row',
@@ -402,12 +406,12 @@ const styles = StyleSheet.create({
   },
   franjaDetalle: {
     fontSize: 12,
-    color: '#475569',
+    color: colores.textoMedio,
   },
   seccion: {
     backgroundColor: colores.fondo,
     borderWidth: 1,
-    borderColor: '#e8edf3',
+    borderColor: colores.bordeSuave,
     borderRadius: 16,
     paddingHorizontal: 14,
     paddingTop: 10,
@@ -433,7 +437,7 @@ const styles = StyleSheet.create({
   },
   datoEtiqueta: {
     fontSize: 14,
-    color: '#475569',
+    color: colores.textoMedio,
   },
   datoValor: {
     flexShrink: 1,
@@ -485,8 +489,8 @@ const styles = StyleSheet.create({
     transform: [{ scale: 0.97 }],
   },
   botonVerificado: {
-    backgroundColor: '#e8f6ef',
-    borderColor: '#bfe5d2',
+    backgroundColor: colores.verdeFondo,
+    borderColor: colores.verdeBorde,
   },
   botonContenido: {
     flexDirection: 'row',
@@ -496,9 +500,9 @@ const styles = StyleSheet.create({
   botonTexto: {
     fontSize: 16,
     fontWeight: '600',
-    color: colores.fondo,
+    color: colores.sobreColor,
   },
   botonTextoVerificado: {
-    color: '#0d6b44',
+    color: colores.verdeTexto,
   },
-});
+}));

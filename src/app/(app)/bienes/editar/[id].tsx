@@ -1,14 +1,16 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, View } from 'react-native';
 
 import { FormularioBien } from '@/components/formulario-bien';
 import { MensajeError } from '@/components/mensaje-error';
 import { COLUMNAS_DETALLE, type BienDetalle } from '@/lib/bienes';
 import { supabase } from '@/lib/supabase';
-import { colores } from '@/theme';
+import { crearEstilos, useColores } from '@/theme';
 
 export default function EditarBien() {
+  const styles = useEstilos();
+  const colores = useColores();
   const { id } = useLocalSearchParams<{ id: string }>();
   const [bien, setBien] = useState<BienDetalle | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -39,11 +41,11 @@ export default function EditarBien() {
   return <FormularioBien inicial={bien} onGuardado={() => router.back()} />;
 }
 
-const styles = StyleSheet.create({
+const useEstilos = crearEstilos((colores) => ({
   contenido: {
     padding: 20,
   },
   cargando: {
     marginTop: 48,
   },
-});
+}));

@@ -1,9 +1,9 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import type { ComponentProps } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
 import { Aparecer } from '@/components/aparecer';
-import { colores } from '@/theme';
+import { crearEstilos, useColores } from '@/theme';
 
 type Props = {
   icono: ComponentProps<typeof Ionicons>['name'];
@@ -13,6 +13,8 @@ type Props = {
 
 /** Pantalla provisional para secciones que todavía no existen. */
 export function Proximamente({ icono, titulo, descripcion }: Props) {
+  const styles = useEstilos();
+  const colores = useColores();
   return (
     <View style={styles.pantalla}>
       <Aparecer style={styles.centro}>
@@ -26,7 +28,7 @@ export function Proximamente({ icono, titulo, descripcion }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const useEstilos = crearEstilos((colores) => ({
   pantalla: {
     flex: 1,
     justifyContent: 'center',
@@ -41,7 +43,7 @@ const styles = StyleSheet.create({
     borderRadius: 36,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#eef2fb',
+    backgroundColor: colores.azulFondo,
   },
   titulo: {
     marginTop: 16,
@@ -56,4 +58,4 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     color: colores.textoSuave,
   },
-});
+}));

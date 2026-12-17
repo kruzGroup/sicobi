@@ -27,9 +27,11 @@ import {
   type Rol,
 } from '@/lib/tipos';
 import { generarContrasenaTemporal, gestionarUsuario } from '@/lib/usuarios';
-import { colores } from '@/theme';
+import { crearEstilos, useColores } from '@/theme';
 
 export default function DetalleUsuario() {
+  const styles = useEstilos();
+  const colores = useColores();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { perfil: miPerfil, esSuperadmin, recargarPerfil } = useSesion();
   const esUnoMismo = miPerfil?.id === id;
@@ -249,7 +251,7 @@ export default function DetalleUsuario() {
   );
 }
 
-const styles = StyleSheet.create({
+const useEstilos = crearEstilos((colores) => ({
   pantalla: {
     flex: 1,
   },
@@ -283,8 +285,8 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     fontSize: 14,
     lineHeight: 20,
-    color: '#5b2ea6',
-    backgroundColor: '#f1ecfb',
+    color: colores.moradoTexto,
+    backgroundColor: colores.moradoFondo,
   },
   tarjeta: {
     gap: 16,
@@ -309,4 +311,4 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: colores.textoSuave,
   },
-});
+}));

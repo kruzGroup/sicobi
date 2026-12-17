@@ -3,7 +3,7 @@ import { Tabs } from 'expo-router';
 import type { ComponentProps } from 'react';
 import type { ColorValue } from 'react-native';
 
-import { colores } from '@/theme';
+import { useColores } from '@/theme';
 
 type NombreIcono = ComponentProps<typeof Ionicons>['name'];
 
@@ -14,6 +14,7 @@ function icono(activo: NombreIcono, inactivo: NombreIcono) {
 }
 
 export default function TabsLayout() {
+  const colores = useColores();
   return (
     <Tabs
       screenOptions={{
@@ -23,6 +24,7 @@ export default function TabsLayout() {
         headerStyle: { backgroundColor: colores.superficie },
         headerTitleStyle: { color: colores.texto },
         sceneStyle: { backgroundColor: colores.superficie },
+        tabBarStyle: { backgroundColor: colores.fondo, borderTopColor: colores.borde },
       }}
     >
       <Tabs.Screen

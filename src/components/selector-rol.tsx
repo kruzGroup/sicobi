@@ -2,7 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { ROLES, type Rol } from '@/lib/tipos';
-import { colores } from '@/theme';
+import { crearEstilos, useColores } from '@/theme';
 
 type Props = {
   valor: Rol;
@@ -16,6 +16,8 @@ type Props = {
  * Lista de roles con su descripción; el elegido queda marcado.
  */
 export function SelectorRol({ valor, onCambiar, deshabilitado = false, incluirSuperadmin = false }: Props) {
+  const styles = useEstilos();
+  const colores = useColores();
   const opciones = ROLES.filter(
     (opcion) => opcion.valor !== 'superadmin' || incluirSuperadmin || valor === 'superadmin',
   );
@@ -55,7 +57,7 @@ export function SelectorRol({ valor, onCambiar, deshabilitado = false, incluirSu
   );
 }
 
-const styles = StyleSheet.create({
+const useEstilos = crearEstilos((colores) => ({
   contenedor: {
     overflow: 'hidden',
     borderRadius: 14,
@@ -96,4 +98,4 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: colores.textoSuave,
   },
-});
+}));

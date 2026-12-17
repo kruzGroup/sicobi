@@ -1,11 +1,11 @@
 import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import { useState } from 'react';
-import { Modal, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Modal, Platform, Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CampoSeleccion } from '@/components/campo-seleccion';
 import { formatearFecha } from '@/lib/texto';
-import { colores } from '@/theme';
+import { crearEstilos, useColores, useTemaOscuro } from '@/theme';
 
 type Props = {
   etiqueta: string;
@@ -26,6 +26,9 @@ function aFecha(texto: string): Date {
 
 /** Campo de fecha: diálogo del sistema en Android, hoja con calendario en iOS. No admite fechas futuras. */
 export function CampoFecha({ etiqueta, valor, onCambiar }: Props) {
+  const styles = useEstilos();
+  const colores = useColores();
+  const oscuro = useTemaOscuro();
   const { bottom } = useSafeAreaInsets();
   const [abierto, setAbierto] = useState(false);
   const [borrador, setBorrador] = useState(() => aFecha(valor));
@@ -82,6 +85,7 @@ export function CampoFecha({ etiqueta, valor, onCambiar }: Props) {
               locale="es"
               maximumDate={new Date()}
               accentColor={colores.azul}
+              themeVariant={oscuro ? 'dark' : 'light'}
               onValueChange={(_evento, fecha) => setBorrador(fecha)}
             />
           </View>
@@ -91,10 +95,10 @@ export function CampoFecha({ etiqueta, valor, onCambiar }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const useEstilos = crearEstilos((colores) => ({
   fondo: {
     flex: 1,
-    backgroundColor: 'rgba(15, 23, 42, 0.35)',
+    backgroundColor: colores.velo,
   },
   hoja: {
     backgroundColor: colores.fondo,
@@ -123,4 +127,4 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     color: colores.azul,
   },
-});
+}));

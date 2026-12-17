@@ -1,10 +1,10 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Platform, StyleSheet, Text, View } from 'react-native';
+import { Platform, Text, View } from 'react-native';
 
 import { Insignia } from '@/components/insignia';
 import { Presionable } from '@/components/presionable';
 import { estadoDe, estiloDeCategoria, type BienResumen } from '@/lib/bienes';
-import { colores } from '@/theme';
+import { crearEstilos, useColores } from '@/theme';
 
 export const FUENTE_MONO = Platform.select({ ios: 'Menlo', default: 'monospace' });
 
@@ -18,8 +18,10 @@ type Props = {
  * código, departamento · distrito y el estado. Los descargados se ven atenuados.
  */
 export function FilaBien({ bien, onPress }: Props) {
+  const styles = useEstilos();
+  const colores = useColores();
   const estado = estadoDe(bien.estado);
-  const categoria = estiloDeCategoria(bien.categorias?.name);
+  const categoria = estiloDeCategoria(bien.categorias?.name, colores);
   const ubicacion = [bien.departamentos?.name, bien.distritos?.name].filter(Boolean).join(' · ');
 
   return (
@@ -53,7 +55,7 @@ export function FilaBien({ bien, onPress }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const useEstilos = crearEstilos((colores) => ({
   fila: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -61,7 +63,7 @@ const styles = StyleSheet.create({
     padding: 12,
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: '#e8edf3',
+    borderColor: colores.bordeSuave,
     backgroundColor: colores.fondo,
   },
   atenuada: {
@@ -87,7 +89,7 @@ const styles = StyleSheet.create({
   codigo: {
     fontFamily: FUENTE_MONO,
     fontSize: 12,
-    color: '#475569',
+    color: colores.textoMedio,
   },
   ubicacion: {
     fontSize: 12,
@@ -96,4 +98,4 @@ const styles = StyleSheet.create({
   estado: {
     alignSelf: 'flex-start',
   },
-});
+}));

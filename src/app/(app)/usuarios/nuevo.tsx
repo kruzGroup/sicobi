@@ -24,9 +24,10 @@ import {
   type Rol,
 } from '@/lib/tipos';
 import { generarContrasenaTemporal, gestionarUsuario } from '@/lib/usuarios';
-import { colores } from '@/theme';
+import { crearEstilos } from '@/theme';
 
 export default function NuevoUsuario() {
+  const styles = useEstilos();
   const { esSuperadmin } = useSesion();
   const [nombre, setNombre] = useState('');
   const [usuario, setUsuario] = useState('');
@@ -171,7 +172,7 @@ export default function NuevoUsuario() {
   );
 }
 
-const styles = StyleSheet.create({
+const useEstilos = crearEstilos((colores) => ({
   pantalla: {
     flex: 1,
   },
@@ -207,4 +208,4 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     color: colores.azul,
   },
-});
+}));

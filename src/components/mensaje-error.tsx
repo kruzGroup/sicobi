@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { Animated, StyleSheet, Text } from 'react-native';
+import { Animated, Text } from 'react-native';
 
 import { useReducirMovimiento } from '@/lib/use-reducir-movimiento';
-import { colores, movimiento } from '@/theme';
+import { crearEstilos, movimiento } from '@/theme';
 
 type Props = {
   mensaje: string | null;
@@ -13,6 +13,7 @@ type Props = {
  * Conserva el último texto mientras se desvanece para no cortarlo de golpe.
  */
 export function MensajeError({ mensaje }: Props) {
+  const styles = useEstilos();
   const reducirMovimiento = useReducirMovimiento();
   const progreso = useRef(new Animated.Value(mensaje ? 1 : 0)).current;
   const [textoVisible, setTextoVisible] = useState(mensaje);
@@ -55,7 +56,7 @@ export function MensajeError({ mensaje }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const useEstilos = crearEstilos((colores) => ({
   caja: {
     borderRadius: 12,
     paddingHorizontal: 14,
@@ -66,4 +67,4 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: colores.error,
   },
-});
+}));

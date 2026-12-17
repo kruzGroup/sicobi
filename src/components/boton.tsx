@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { ActivityIndicator, Animated, Pressable, StyleSheet, View } from 'react-native';
 
-import { colores, movimiento } from '@/theme';
+import { crearEstilos, movimiento, useColores } from '@/theme';
 
 type Props = {
   titulo: string;
@@ -15,6 +15,8 @@ type Props = {
  * de carga con un fundido corto. Mientras carga, ignora nuevos toques.
  */
 export function Boton({ titulo, onPress, cargando = false, variante = 'primario' }: Props) {
+  const styles = useEstilos();
+  const colores = useColores();
   const escala = useRef(new Animated.Value(1)).current;
   const progresoCarga = useRef(new Animated.Value(cargando ? 1 : 0)).current;
   const esPrimario = variante === 'primario';
@@ -66,7 +68,7 @@ export function Boton({ titulo, onPress, cargando = false, variante = 'primario'
           </Animated.Text>
           <Animated.View style={[StyleSheet.absoluteFill, styles.centro, { opacity: progresoCarga }]}>
             <View pointerEvents="none">
-              <ActivityIndicator color={esPrimario ? colores.fondo : colores.azul} />
+              <ActivityIndicator color={esPrimario ? colores.sobreColor : colores.azul} />
             </View>
           </Animated.View>
         </Animated.View>
@@ -75,7 +77,7 @@ export function Boton({ titulo, onPress, cargando = false, variante = 'primario'
   );
 }
 
-const styles = StyleSheet.create({
+const useEstilos = crearEstilos((colores) => ({
   base: {
     height: 52,
     borderRadius: 14,
@@ -84,10 +86,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
   },
   primario: {
-    backgroundColor: colores.azul,
+    backgroundColor: colores.primario,
   },
   primarioPresionado: {
-    backgroundColor: colores.azulPresionado,
+    backgroundColor: colores.primarioPresionado,
   },
   secundario: {
     backgroundColor: colores.fondo,
@@ -98,7 +100,7 @@ const styles = StyleSheet.create({
     backgroundColor: colores.superficie,
   },
   texto: {
-    color: colores.fondo,
+    color: colores.sobreColor,
     fontSize: 16,
     fontWeight: '600',
   },
@@ -109,4 +111,4 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-});
+}));

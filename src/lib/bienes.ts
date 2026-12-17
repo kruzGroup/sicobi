@@ -1,6 +1,8 @@
 import type Ionicons from '@expo/vector-icons/Ionicons';
 import type { ComponentProps } from 'react';
 
+import type { Colores } from '@/theme';
+
 export type EstadoBien = 'bueno' | 'regular' | 'malo' | 'en_reparacion' | 'descargado';
 export type TonoEstado = 'verde' | 'naranja' | 'rojo' | 'azul' | 'gris';
 
@@ -71,28 +73,42 @@ type NombreIcono = ComponentProps<typeof Ionicons>['name'];
 
 type EstiloCategoria = { icono: NombreIcono; fondo: string; color: string };
 
-const AZUL = { fondo: '#eef2fb', color: '#1f3a93' };
-const NARANJA = { fondo: '#fdf3e6', color: '#8a500c' };
-const VERDE = { fondo: '#e8f6ef', color: '#0d6b44' };
-const MORADO = { fondo: '#f1ecfb', color: '#5b2ea6' };
-const TURQUESA = { fondo: '#e6f4f5', color: '#0e6670' };
-const GRIS = { fondo: '#f1f5f9', color: '#475569' };
+type Tono = 'azul' | 'naranja' | 'verde' | 'morado' | 'turquesa' | 'gris';
 
-/** Icono y color de cada categoría (por nombre, como están en la base). */
-const CATEGORIAS: Record<string, EstiloCategoria> = {
-  'Mobiliario de oficina': { icono: 'file-tray-stacked-outline', ...NARANJA },
-  'Equipo informático': { icono: 'laptop-outline', ...AZUL },
-  'Equipo de comunicación': { icono: 'radio-outline', ...TURQUESA },
-  'Equipo de audio y video': { icono: 'videocam-outline', ...MORADO },
-  Vehículos: { icono: 'car-outline', ...VERDE },
-  'Maquinaria y equipo pesado': { icono: 'cog-outline', ...GRIS },
-  'Herramientas y equipo de taller': { icono: 'hammer-outline', ...NARANJA },
-  'Electrodomésticos y equipo de cocina': { icono: 'restaurant-outline', ...TURQUESA },
-  'Equipo de seguridad y vigilancia': { icono: 'shield-checkmark-outline', ...GRIS },
-  'Equipo médico y de primeros auxilios': { icono: 'medkit-outline', ...VERDE },
-  'Bienes de control': { icono: 'pricetag-outline', ...GRIS },
+/** Icono y tono de cada categoría (por nombre, como están en la base). */
+const CATEGORIAS: Record<string, { icono: NombreIcono; tono: Tono }> = {
+  'Mobiliario de oficina': { icono: 'file-tray-stacked-outline', tono: 'naranja' },
+  'Equipo informático': { icono: 'laptop-outline', tono: 'azul' },
+  'Equipo de comunicación': { icono: 'radio-outline', tono: 'turquesa' },
+  'Equipo de audio y video': { icono: 'videocam-outline', tono: 'morado' },
+  Vehículos: { icono: 'car-outline', tono: 'verde' },
+  'Maquinaria y equipo pesado': { icono: 'cog-outline', tono: 'gris' },
+  'Herramientas y equipo de taller': { icono: 'hammer-outline', tono: 'naranja' },
+  'Electrodomésticos y equipo de cocina': { icono: 'restaurant-outline', tono: 'turquesa' },
+  'Equipo de seguridad y vigilancia': { icono: 'shield-checkmark-outline', tono: 'gris' },
+  'Equipo médico y de primeros auxilios': { icono: 'medkit-outline', tono: 'verde' },
+  'Bienes de control': { icono: 'pricetag-outline', tono: 'gris' },
 };
 
-export function estiloDeCategoria(nombre: string | null | undefined): EstiloCategoria {
-  return (nombre && CATEGORIAS[nombre]) || { icono: 'cube-outline', ...GRIS };
+function colorDeTono(tono: Tono, colores: Colores): { fondo: string; color: string } {
+  switch (tono) {
+    case 'azul':
+      return { fondo: colores.azulFondo, color: colores.azul };
+    case 'naranja':
+      return { fondo: colores.naranjaFondo, color: colores.naranjaTexto };
+    case 'verde':
+      return { fondo: colores.verdeFondo, color: colores.verdeTexto };
+    case 'morado':
+      return { fondo: colores.moradoFondo, color: colores.moradoTexto };
+    case 'turquesa':
+      return { fondo: colores.turquesaFondo, color: colores.turquesaTexto };
+    case 'gris':
+      return { fondo: colores.grisFondo, color: colores.textoMedio };
+  }
+}
+
+/** Icono y colores de la categoría, en la paleta del tema actual (`useColores()`). */
+export function estiloDeCategoria(nombre: string | null | undefined, colores: Colores): EstiloCategoria {
+  const { icono, tono } = (nombre && CATEGORIAS[nombre]) || { icono: 'cube-outline', tono: 'gris' };
+  return { icono, ...colorDeTono(tono, colores) };
 }

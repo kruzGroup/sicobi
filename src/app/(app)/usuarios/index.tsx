@@ -1,16 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, Stack, useFocusEffect } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
-import {
-  ActivityIndicator,
-  FlatList,
-  Pressable,
-  RefreshControl,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import { ActivityIndicator, FlatList, Pressable, RefreshControl, Text, TextInput, View } from 'react-native';
 
 import { Aparecer } from '@/components/aparecer';
 import { MensajeError } from '@/components/mensaje-error';
@@ -18,7 +9,7 @@ import { Presionable } from '@/components/presionable';
 import { TarjetaUsuario } from '@/components/tarjeta-usuario';
 import { supabase } from '@/lib/supabase';
 import { COLUMNAS_PERFIL, esRolAdministrativo, type Perfil, type Rol } from '@/lib/tipos';
-import { colores } from '@/theme';
+import { crearEstilos, useColores } from '@/theme';
 
 type Filtro = 'todos' | Rol;
 
@@ -43,6 +34,8 @@ function plural(cantidad: number, singular: string, varios: string): string {
 }
 
 export default function Usuarios() {
+  const styles = useEstilos();
+  const colores = useColores();
   const [usuarios, setUsuarios] = useState<Perfil[]>([]);
   const [busqueda, setBusqueda] = useState('');
   const [filtro, setFiltro] = useState<Filtro>('todos');
@@ -202,7 +195,7 @@ export default function Usuarios() {
   );
 }
 
-const styles = StyleSheet.create({
+const useEstilos = crearEstilos((colores) => ({
   lista: {
     padding: 16,
     gap: 10,
@@ -250,7 +243,7 @@ const styles = StyleSheet.create({
   },
   chipElegido: {
     borderColor: colores.azul,
-    backgroundColor: colores.azul,
+    backgroundColor: colores.primario,
   },
   chipTexto: {
     fontSize: 14,
@@ -258,7 +251,7 @@ const styles = StyleSheet.create({
     color: colores.texto,
   },
   chipTextoElegido: {
-    color: colores.fondo,
+    color: colores.sobreColor,
   },
   resumen: {
     fontSize: 13,
@@ -272,4 +265,4 @@ const styles = StyleSheet.create({
     fontSize: 15,
     color: colores.textoSuave,
   },
-});
+}));

@@ -1,9 +1,9 @@
 import type { Ref } from 'react';
-import { Platform, StyleSheet, Text, View, type ViewInstance } from 'react-native';
+import { Platform, Text, View, type ViewInstance } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
 import { altoCodigo, celdaQr, contenidoEtiqueta, MEDIDAS, posiciones, trazadoQr, type DatosEtiqueta } from '@/lib/etiqueta';
-import { colores } from '@/theme';
+import { crearEstilos } from '@/theme';
 
 const MONO = Platform.select({ ios: 'Menlo', default: 'monospace' });
 
@@ -20,6 +20,7 @@ type Props = {
  * posiciones y cortes de línea que se envían a la impresora.
  */
 export function VistaEtiqueta({ datos, ancho = 300, ref }: Props) {
+  const styles = useEstilos();
   const { codigo, distrito, descripcion, usuario } = contenidoEtiqueta(datos);
   const qr = trazadoQr(codigo);
   const escala = ancho / MEDIDAS.ancho;
@@ -121,7 +122,7 @@ export function VistaEtiqueta({ datos, ancho = 300, ref }: Props) {
 
 const BORDE = 1;
 
-const styles = StyleSheet.create({
+const useEstilos = crearEstilos((colores) => ({
   area: {
     backgroundColor: '#ffffff',
   },
@@ -161,4 +162,4 @@ const styles = StyleSheet.create({
     fontWeight: '500',
     textAlign: 'right',
   },
-});
+}));

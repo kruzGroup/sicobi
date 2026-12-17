@@ -21,7 +21,7 @@ import { CampoTexto } from '@/components/campo-texto';
 import { Presionable } from '@/components/presionable';
 import { useSesion } from '@/lib/sesion';
 import { supabase } from '@/lib/supabase';
-import { colores } from '@/theme';
+import { crearEstilos, useColores } from '@/theme';
 
 type Resultado =
   | { tipo: 'buscando'; codigo: string }
@@ -40,6 +40,8 @@ function leerCodigo(texto: string): string {
  * escribir el código a mano cuando la etiqueta está dañada.
  */
 export default function Escanear() {
+  const styles = useEstilos();
+  const colores = useColores();
   const { bottom } = useSafeAreaInsets();
   const { perfil } = useSesion();
   const puedeRegistrar = !!perfil && perfil.activo && perfil.rol !== 'consulta';
@@ -173,14 +175,14 @@ export default function Escanear() {
           accessibilityState={{ checked: linterna }}
           style={[styles.botonRedondo, linterna && styles.botonRedondoActivo]}
         >
-          <Ionicons name={linterna ? 'flashlight' : 'flashlight-outline'} size={22} color={linterna ? colores.texto : colores.fondo} />
+          <Ionicons name={linterna ? 'flashlight' : 'flashlight-outline'} size={22} color={linterna ? colores.texto : colores.sobreColor} />
         </Presionable>
         <Presionable
           onPress={() => setManual(true)}
           accessibilityRole="button"
           style={styles.botonTexto}
         >
-          <Ionicons name="keypad-outline" size={20} color={colores.fondo} />
+          <Ionicons name="keypad-outline" size={20} color={colores.sobreColor} />
           <Text style={styles.botonTextoEtiqueta}>Escribir código</Text>
         </Presionable>
       </View>
@@ -234,6 +236,7 @@ type PropsHoja = {
 
 /** Hoja para escribir el código cuando el QR no se puede leer. */
 function HojaManual({ visible, codigo, onCambiar, onBuscar, onCerrar }: PropsHoja) {
+  const styles = useEstilos();
   const { bottom } = useSafeAreaInsets();
 
   return (
@@ -265,7 +268,7 @@ const VELO = 'rgba(15, 23, 42, 0.62)';
 const ESQUINA = 28;
 const GROSOR = 4;
 
-const styles = StyleSheet.create({
+const useEstilos = crearEstilos((colores) => ({
   cargando: {
     marginTop: 48,
   },
@@ -292,13 +295,13 @@ const styles = StyleSheet.create({
   indicacion: {
     fontSize: 15,
     fontWeight: '500',
-    color: colores.fondo,
+    color: colores.sobreColor,
   },
   esquina: {
     position: 'absolute',
     width: ESQUINA,
     height: ESQUINA,
-    borderColor: colores.fondo,
+    borderColor: colores.sobreColor,
   },
   arribaIzquierda: {
     top: 0,
@@ -362,7 +365,7 @@ const styles = StyleSheet.create({
   botonTextoEtiqueta: {
     fontSize: 15,
     fontWeight: '600',
-    color: colores.fondo,
+    color: colores.sobreColor,
   },
   tarjeta: {
     position: 'absolute',
@@ -407,7 +410,7 @@ const styles = StyleSheet.create({
     borderRadius: 36,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#e8edf8',
+    backgroundColor: colores.azulFondo,
     marginBottom: 6,
   },
   titulo: {
@@ -431,7 +434,7 @@ const styles = StyleSheet.create({
   },
   fondoHoja: {
     ...StyleSheet.absoluteFill,
-    backgroundColor: 'rgba(15, 23, 42, 0.4)',
+    backgroundColor: colores.velo,
   },
   hoja: {
     padding: 20,
@@ -452,4 +455,4 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: colores.texto,
   },
-});
+}));

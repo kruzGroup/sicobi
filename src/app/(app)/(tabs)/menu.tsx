@@ -1,6 +1,6 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback } from 'react';
-import { Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 
 import { Aparecer } from '@/components/aparecer';
 import { FilaMenu, GrupoMenu } from '@/components/fila-menu';
@@ -8,9 +8,13 @@ import { InsigniaRol } from '@/components/insignia';
 import { iniciales } from '@/components/tarjeta-usuario';
 import { useSesion } from '@/lib/sesion';
 import { supabase } from '@/lib/supabase';
-import { colores } from '@/theme';
+import { guardarTemaOscuro, useTemaOscuroHabilitado } from '@/lib/tema';
+import { crearEstilos, useColores } from '@/theme';
 
 export default function Menu() {
+  const styles = useEstilos();
+  const colores = useColores();
+  const temaOscuro = useTemaOscuroHabilitado();
   const { perfil, esAdmin, recargarPerfil } = useSesion();
   const puedeEditar = !!perfil && perfil.activo && perfil.rol !== 'consulta';
 
@@ -58,13 +62,33 @@ export default function Menu() {
         </GrupoMenu>
       </Aparecer>
 
+      <Aparecer orden={2}>
+        <GrupoMenu titulo="Apariencia">
+          <FilaMenu
+            icono="moon-outline"
+            titulo="Tema oscuro"
+            subtitulo={temaOscuro ? 'Sigue el tema del dispositivo' : 'Siempre en tema claro'}
+            ultima
+            derecha={
+              <Switch
+                value={temaOscuro}
+                onValueChange={guardarTemaOscuro}
+                accessibilityLabel="Tema oscuro"
+                trackColor={{ false: colores.bordeFuerte, true: colores.primario }}
+                thumbColor={colores.sobreColor}
+              />
+            }
+          />
+        </GrupoMenu>
+      </Aparecer>
+
       {puedeEditar && (
-        <Aparecer orden={2}>
+        <Aparecer orden={3}>
           <GrupoMenu titulo="Inventario">
             <FilaMenu
               icono="print-outline"
               titulo="Impresora de etiquetas"
-              subtitulo="Bluetooth · etiqueta de 50 × 25 mm"
+              subtitulo="Bluetooth · etiqueta de 2⅛ × 1 in"
               ultima
               onPress={() => router.push('/impresora')}
             />
@@ -73,7 +97,7 @@ export default function Menu() {
       )}
 
       {esAdmin && (
-        <Aparecer orden={3}>
+        <Aparecer orden={4}>
           <GrupoMenu titulo="Administración">
             <FilaMenu
               icono="people-outline"
@@ -92,7 +116,7 @@ export default function Menu() {
         </Aparecer>
       )}
 
-      <Aparecer orden={4}>
+      <Aparecer orden={5}>
         <GrupoMenu>
           <FilaMenu
             icono="log-out-outline"
@@ -107,7 +131,7 @@ export default function Menu() {
   );
 }
 
-const styles = StyleSheet.create({
+const useEstilos = crearEstilos((colores) => ({
   contenido: {
     padding: 16,
     gap: 24,
@@ -128,12 +152,12 @@ const styles = StyleSheet.create({
     borderRadius: 24,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colores.azul,
+    backgroundColor: colores.primario,
   },
   avatarTexto: {
     fontSize: 17,
     fontWeight: '700',
-    color: colores.fondo,
+    color: colores.sobreColor,
   },
   datos: {
     flex: 1,
@@ -148,4 +172,4 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: colores.textoSuave,
   },
-});
+}));

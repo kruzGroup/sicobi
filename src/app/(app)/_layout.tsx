@@ -1,9 +1,10 @@
 import { Stack } from 'expo-router';
 
 import { useSesion } from '@/lib/sesion';
-import { colores } from '@/theme';
+import { useColores } from '@/theme';
 
 export default function AppLayout() {
+  const colores = useColores();
   const { esAdmin, perfil } = useSesion();
   const puedeEditar = !!perfil && perfil.activo && perfil.rol !== 'consulta';
 

@@ -1,14 +1,7 @@
 import { useState, type ReactNode, type Ref } from 'react';
-import {
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-  type TextInputInstance,
-  type TextInputProps,
-} from 'react-native';
+import { Text, TextInput, View, type TextInputInstance, type TextInputProps } from 'react-native';
 
-import { colores } from '@/theme';
+import { crearEstilos, useColores } from '@/theme';
 
 type Props = TextInputProps & {
   etiqueta: string;
@@ -20,6 +13,8 @@ type Props = TextInputProps & {
  * Campo de texto con etiqueta visible y borde que se resalta al enfocarlo.
  */
 export function CampoTexto({ etiqueta, accesorio, onFocus, onBlur, style, ref, ...props }: Props) {
+  const styles = useEstilos();
+  const colores = useColores();
   const [enfocado, setEnfocado] = useState(false);
 
   return (
@@ -47,7 +42,7 @@ export function CampoTexto({ etiqueta, accesorio, onFocus, onBlur, style, ref, .
   );
 }
 
-const styles = StyleSheet.create({
+const useEstilos = crearEstilos((colores) => ({
   contenedor: {
     gap: 6,
   },
@@ -81,4 +76,4 @@ const styles = StyleSheet.create({
     fontSize: 16,
     color: colores.texto,
   },
-});
+}));

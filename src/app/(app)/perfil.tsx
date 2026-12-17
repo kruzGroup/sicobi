@@ -8,9 +8,10 @@ import { InsigniaRol } from '@/components/insignia';
 import { MensajeError } from '@/components/mensaje-error';
 import { useSesion } from '@/lib/sesion';
 import { supabase } from '@/lib/supabase';
-import { colores } from '@/theme';
+import { crearEstilos } from '@/theme';
 
 export default function MiPerfil() {
+  const styles = useEstilos();
   const { perfil } = useSesion();
   const [nueva, setNueva] = useState('');
   const [confirmacion, setConfirmacion] = useState('');
@@ -99,7 +100,7 @@ export default function MiPerfil() {
   );
 }
 
-const styles = StyleSheet.create({
+const useEstilos = crearEstilos((colores) => ({
   pantalla: {
     flex: 1,
   },
@@ -125,4 +126,4 @@ const styles = StyleSheet.create({
     borderColor: colores.borde,
     backgroundColor: colores.fondo,
   },
-});
+}));

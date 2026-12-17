@@ -19,13 +19,15 @@ import {
   type ImpresoraGuardada,
 } from '@/lib/impresora';
 import { useSesion } from '@/lib/sesion';
-import { colores } from '@/theme';
+import { crearEstilos, useColores } from '@/theme';
 
 function mensajeDe(error: unknown): string {
   return error instanceof ErrorDeImpresion ? error.message : 'Ocurrió un error con el Bluetooth. Intenta de nuevo.';
 }
 
 export default function Impresora() {
+  const styles = useEstilos();
+  const colores = useColores();
   const [guardada, setGuardada] = useState<ImpresoraGuardada | null>(null);
   const [lenguaje, setLenguaje] = useState<Lenguaje>('escpos');
   const [encontradas, setEncontradas] = useState<ImpresoraEncontrada[]>([]);
@@ -118,7 +120,7 @@ export default function Impresora() {
     <ScrollView contentContainerStyle={styles.contenido}>
       {EN_EXPO_GO && (
         <View style={styles.avisoExpoGo}>
-          <Ionicons name="information-circle" size={22} color="#8a500c" />
+          <Ionicons name="information-circle" size={22} color={colores.naranjaTexto} />
           <Text style={styles.avisoExpoGoTexto}>
             Estás usando Expo Go, que no incluye Bluetooth. Para imprimir, instala la versión de SICOBI para tu
             celular (development build). Puedes dejar todo configurado igualmente.
@@ -265,7 +267,7 @@ export default function Impresora() {
   );
 }
 
-const styles = StyleSheet.create({
+const useEstilos = crearEstilos((colores) => ({
   contenido: {
     padding: 16,
     gap: 20,
@@ -275,15 +277,15 @@ const styles = StyleSheet.create({
     gap: 10,
     padding: 14,
     borderRadius: 14,
-    backgroundColor: '#fdf3e6',
+    backgroundColor: colores.naranjaFondo,
     borderWidth: 1,
-    borderColor: '#f3d9b5',
+    borderColor: colores.naranjaBorde,
   },
   avisoExpoGoTexto: {
     flex: 1,
     fontSize: 14,
     lineHeight: 20,
-    color: '#6b3e09',
+    color: colores.naranjaTextoFuerte,
   },
   grupo: {
     gap: 10,
@@ -295,7 +297,7 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     backgroundColor: colores.fondo,
     borderWidth: 1,
-    borderColor: '#e8edf3',
+    borderColor: colores.bordeSuave,
   },
   tituloGrupo: {
     fontSize: 12,
@@ -316,7 +318,7 @@ const styles = StyleSheet.create({
     borderRadius: 22,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#eef2fb',
+    backgroundColor: colores.azulFondo,
   },
   deshabilitado: {
     opacity: 0.4,
@@ -336,7 +338,7 @@ const styles = StyleSheet.create({
     padding: 14,
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: '#e8edf3',
+    borderColor: colores.bordeSuave,
     backgroundColor: colores.fondo,
   },
   iconoImpresora: {
@@ -345,7 +347,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#eef2fb',
+    backgroundColor: colores.azulFondo,
   },
   textos: {
     flex: 1,
@@ -376,7 +378,7 @@ const styles = StyleSheet.create({
   lista: {
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: '#e8edf3',
+    borderColor: colores.bordeSuave,
     backgroundColor: colores.fondo,
     overflow: 'hidden',
   },
@@ -408,7 +410,7 @@ const styles = StyleSheet.create({
   },
   exito: {
     fontSize: 14,
-    color: '#0d6b44',
+    color: colores.verdeTexto,
     marginHorizontal: 4,
   },
-});
+}));

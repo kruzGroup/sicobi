@@ -2,7 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import type { ComponentProps, ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { colores } from '@/theme';
+import { crearEstilos, useColores } from '@/theme';
 
 type Props = {
   titulo: string;
@@ -18,6 +18,8 @@ type Props = {
  * Fila tocable de una lista agrupada. Se resalta al presionarla.
  */
 export function FilaMenu({ titulo, subtitulo, icono, derecha, peligro, ultima, onPress }: Props) {
+  const styles = useEstilos();
+  const colores = useColores();
   return (
     <Pressable
       onPress={onPress}
@@ -52,6 +54,7 @@ export function FilaMenu({ titulo, subtitulo, icono, derecha, peligro, ultima, o
 
 /** Contenedor con título para agrupar filas. */
 export function GrupoMenu({ titulo, children }: { titulo?: string; children: ReactNode }) {
+  const styles = useEstilos();
   return (
     <View style={styles.grupo}>
       {titulo ? <Text style={styles.tituloGrupo}>{titulo}</Text> : null}
@@ -60,7 +63,7 @@ export function GrupoMenu({ titulo, children }: { titulo?: string; children: Rea
   );
 }
 
-const styles = StyleSheet.create({
+const useEstilos = crearEstilos((colores) => ({
   fila: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -77,7 +80,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: 12,
-    backgroundColor: '#eef2fb',
+    backgroundColor: colores.azulFondo,
   },
   iconoPeligro: {
     backgroundColor: colores.errorFondo,
@@ -129,4 +132,4 @@ const styles = StyleSheet.create({
     borderColor: colores.borde,
     backgroundColor: colores.fondo,
   },
-});
+}));
