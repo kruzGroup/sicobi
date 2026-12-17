@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { router, useFocusEffect, useNavigation } from 'expo-router';
-import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { router, useFocusEffect, useLocalSearchParams, useNavigation } from 'expo-router';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Animated,
@@ -11,6 +11,7 @@ import {
   Text,
   TextInput,
   View,
+  type TextInputInstance,
 } from 'react-native';
 
 import { Aparecer } from '@/components/aparecer';
@@ -52,6 +53,15 @@ export default function Bienes() {
   const [error, setError] = useState<string | null>(null);
 
   const lista = useRef<FlatList<BienResumen>>(null);
+  const campoBusqueda = useRef<TextInputInstance>(null);
+  // Desde Inicio → Buscar llega `buscar` (cambia en cada toque) para enfocar el buscador.
+  const { buscar } = useLocalSearchParams<{ buscar?: string }>();
+
+  useEffect(() => {
+    if (!buscar) return;
+    const temporizador = setTimeout(() => campoBusqueda.current?.focus(), 250);
+    return () => clearTimeout(temporizador);
+  }, [buscar]);
   const opacidadLista = useRef(new Animated.Value(1)).current;
   const [escalonar, setEscalonar] = useState(true);
 
@@ -142,6 +152,7 @@ export default function Bienes() {
         <View style={styles.buscador}>
           <Ionicons name="search" size={18} color={colores.textoSuave} />
           <TextInput
+            ref={campoBusqueda}
             value={busqueda}
             onChangeText={(texto) => {
               setEscalonar(false);

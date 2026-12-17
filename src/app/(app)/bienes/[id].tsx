@@ -12,6 +12,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useDialogo } from '@/components/dialogo';
 import { FUENTE_MONO } from '@/components/fila-bien';
 import { HojaImpresion } from '@/components/hoja-impresion';
 import { Insignia } from '@/components/insignia';
@@ -67,6 +68,7 @@ export default function DetalleBien() {
   const { perfil } = useSesion();
   const { bottom } = useSafeAreaInsets();
   const reducirMovimiento = useReducirMovimiento();
+  const { exito } = useDialogo();
   const puedeEditar = !!perfil && perfil.rol !== 'consulta';
 
   const [bien, setBien] = useState<BienDetalle | null>(null);
@@ -151,6 +153,7 @@ export default function DetalleBien() {
         Animated.timing(escalaCheck, { toValue: 1, duration: 110, easing: movimiento.easeOut, useNativeDriver: true }),
       ]).start();
     }
+    exito({ titulo: 'Bien verificado', mensaje: `${bien.codigo}: ${bien.descripcion}` });
   };
 
   if (cargando) {

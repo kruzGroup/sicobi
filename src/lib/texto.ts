@@ -47,3 +47,40 @@ export function nombreCorto(nombres: string, apellidos: string): string {
   const primero = (texto: string) => texto.trim().split(/\s+/)[0] ?? '';
   return [primero(nombres), primero(apellidos)].filter(Boolean).join(' ');
 }
+
+const DIAS_SEMANA = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
+const MESES_LARGOS = [
+  'enero',
+  'febrero',
+  'marzo',
+  'abril',
+  'mayo',
+  'junio',
+  'julio',
+  'agosto',
+  'septiembre',
+  'octubre',
+  'noviembre',
+  'diciembre',
+];
+
+/** "Miércoles, 17 de diciembre". */
+export function fechaDeHoy(fecha = new Date()): string {
+  return `${DIAS_SEMANA[fecha.getDay()]}, ${fecha.getDate()} de ${MESES_LARGOS[fecha.getMonth()]}`;
+}
+
+/** "diciembre". */
+export function nombreDelMes(fecha = new Date()): string {
+  return MESES_LARGOS[fecha.getMonth()];
+}
+
+/** "hace un momento", "hace 12 min", "hace 3 h"; desde ayer, como `haceCuanto`. */
+export function haceRato(iso: string): string {
+  const minutos = Math.floor((Date.now() - new Date(iso).getTime()) / 60_000);
+  if (esHoy(iso)) {
+    if (minutos < 1) return 'hace un momento';
+    if (minutos < 60) return `hace ${minutos} min`;
+    return `hace ${Math.floor(minutos / 60)} h`;
+  }
+  return haceCuanto(iso);
+}

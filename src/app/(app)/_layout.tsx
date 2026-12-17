@@ -27,6 +27,9 @@ export default function AppLayout() {
         <Stack.Screen name="bienes/nuevo" options={{ title: 'Registrar bien', presentation: 'modal' }} />
         <Stack.Screen name="bienes/editar/[id]" options={{ title: 'Editar bien', presentation: 'modal' }} />
         <Stack.Screen name="impresora" options={{ title: 'Impresora de etiquetas' }} />
+        <Stack.Screen name="levantamiento/index" options={{ title: 'Levantamiento' }} />
+        <Stack.Screen name="levantamiento/[id]" options={{ title: 'Departamento' }} />
+        <Stack.Screen name="levantamiento/escanear" options={{ title: 'Verificar bien', presentation: 'modal' }} />
       </Stack.Protected>
 
       <Stack.Protected guard={esAdmin}>

@@ -92,6 +92,12 @@ export default function Menu() {
         <Aparecer orden={3}>
           <GrupoMenu titulo="Inventario">
             <FilaMenu
+              icono="clipboard-outline"
+              titulo="Levantamiento"
+              subtitulo="Verificar los bienes por departamento"
+              onPress={() => router.push('/levantamiento')}
+            />
+            <FilaMenu
               icono="print-outline"
               titulo="Impresora de etiquetas"
               subtitulo="Bluetooth · etiqueta de 2⅛ × 1 in"
