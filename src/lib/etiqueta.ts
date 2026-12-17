@@ -1,16 +1,20 @@
 /**
- * Etiqueta de inventario de 50 × 25 mm para impresoras térmicas (203 dpi = 8 puntos por mm).
+ * Etiqueta de inventario de 2⅛ × 1 pulgadas (54 × 25.4 mm) para impresoras
+ * térmicas de 203 dpi: 432 × 203 puntos.
  *
  *  ┌─────────────────────────────────────────┐
- *  │ ┌──────┐  NOMBRE DE LA INSTITUCIÓN       │
- *  │ │  QR  │  112501231230-04                │
+ *  │ ┌──────┐  NOMBRE DEL DISTRITO            │
+ *  │ │  QR  │  ─────────────────────────────  │
+ *  │ │      │  112501231230-04                │  ← el código llena el ancho
  *  │ └──────┘  Monitor Dell 24 pulgadas       │
- *  │           Usuario: Francisco Cruz        │
+ *  │                         @francisco.cruz │
  *  └─────────────────────────────────────────┘
  *
- * El QR lleva solo el código del bien, y lo dibuja la propia impresora
- * (no se envía una imagen), así sale nítido y la impresión es rápida.
+ * El QR lleva solo el código del bien. En TSPL y ZPL lo dibuja la propia
+ * impresora, así sale nítido; en ESC/POS se imprime la vista previa como imagen.
  */
+
+import { create } from 'qrcode';
 
 export type Lenguaje = 'tspl' | 'escpos' | 'zpl';
 
@@ -35,14 +39,14 @@ export const LENGUAJES: { valor: Lenguaje; etiqueta: string; descripcion: string
 export type DatosEtiqueta = {
   codigo: string;
   descripcion: string;
-  institucion?: string | null;
-  /** Responsable del bien (nombre corto); si no hay, la línea no se imprime. */
+  /** Distrito al que pertenece el bien; si no hay, la línea no se imprime. */
+  distrito?: string | null;
+  /** Nombre de usuario (perfiles.usuario) de quien imprime, sin la @; si no hay, la línea no se imprime. */
   usuario?: string | null;
 };
 
-const PUNTOS_POR_MM = 8;
-const ANCHO = 50 * PUNTOS_POR_MM; // 400
-const ALTO = 25 * PUNTOS_POR_MM; // 200
+const ANCHO = 432; // 2⅛ in × 203 dpi
+const ALTO = 203; // 1 in × 203 dpi
 
 /** Las impresoras térmicas no tienen tildes fiables: se envía ASCII. */
 function ascii(texto: string): string {
@@ -94,47 +98,148 @@ function unir(partes: (Uint8Array | number[])[]): Uint8Array {
   return resultado;
 }
 
-// Zona de texto, a la derecha del QR
-export const MEDIDAS = { ancho: 400, alto: 200, xQr: 20, yQr: 28, celdaQr: 7, xTexto: 184 } as const;
-const X_TEXTO = 184;
-const ANCHO_TEXTO = ANCHO - X_TEXTO - 12; // 204 puntos
+// Márgenes, QR a la izquierda y columna de texto a la derecha (en puntos).
+const MARGEN = { arriba: 17, izquierda: 11, derecha: 15 } as const;
+const LADO_QR = 169;
+const X_TEXTO = MARGEN.izquierda + LADO_QR + 13; // 193
+const ANCHO_TEXTO = ANCHO - X_TEXTO - MARGEN.derecha; // 224
+const ALTO_TEXTO = LADO_QR;
 
-/** Texto ya preparado para la etiqueta (ASCII y cortado en líneas); lo usan la impresión y la vista previa. */
-export function posiciones(institucion: string[], descripcion: string[]) {
-  const yCodigo = institucion.length ? 64 : 40;
-  const yDescripcion = yCodigo + 36;
-  return { yCodigo, yDescripcion, yUsuario: yDescripcion + descripcion.length * 16 + 6 };
+/** Renglones de la fuente "1" de la impresora (8 × 12 puntos). */
+const CARACTER = { ancho: 8, alto: 12 } as const;
+const RENGLON_DISTRITO = 14;
+/** La descripción va en la fuente "2" (12 × 20 puntos), más grande que el resto. */
+const LETRA_DESCRIPCION = { ancho: 12, alto: 20 } as const;
+const RENGLON_DESCRIPCION = 22;
+/** Espacio entre el código y la descripción, que va justo debajo. */
+const SEPARACION_CODIGO = 4;
+/** El usuario va en la fuente "2" (12 × 20 puntos), como la descripción. */
+const LETRA_USUARIO = LETRA_DESCRIPCION;
+/** Espacio entre la línea del distrito y el código. */
+const SEPARACION_DISTRITO = 8;
+/** Espacio entre el distrito y la línea que lo subraya, y grosor de la línea. */
+const LINEA = { separacion: 4, grueso: 2 } as const;
+
+/**
+ * Fuentes fijas de TSPL, de la más grande a la más chica: el código usa la
+ * más grande que cabe en la columna, para ocupar todo el ancho posible.
+ */
+const FUENTES_CODIGO = [
+  { fuente: '"4",0,1,1', ancho: 24, alto: 32 },
+  { fuente: '"3",0,1,1', ancho: 16, alto: 24 },
+  { fuente: '"2",0,1,1', ancho: 12, alto: 20 },
+  { fuente: '"1",0,1,2', ancho: 8, alto: 24 },
+] as const;
+const ALTO_MAXIMO_CODIGO = 28;
+
+export const MEDIDAS = {
+  ancho: ANCHO,
+  alto: ALTO,
+  xQr: MARGEN.izquierda,
+  yQr: MARGEN.arriba,
+  ladoQr: LADO_QR,
+  xTexto: X_TEXTO,
+  anchoTexto: ANCHO_TEXTO,
+  renglonDistrito: RENGLON_DISTRITO,
+  renglonDescripcion: RENGLON_DESCRIPCION,
+  letraDescripcion: LETRA_DESCRIPCION,
+  letraUsuario: LETRA_USUARIO,
+  caracter: CARACTER,
+  linea: LINEA,
+} as const;
+
+/** Trazado SVG del QR (un cuadrado por módulo oscuro) y módulos por lado; corrección M, como la impresora. */
+export function trazadoQr(texto: string) {
+  const qr = create(texto || ' ', { errorCorrectionLevel: 'M' });
+  const tamano = qr.modules.size;
+  let trazado = '';
+  for (let fila = 0; fila < tamano; fila++) {
+    for (let columna = 0; columna < tamano; columna++) {
+      if (qr.modules.get(fila, columna)) trazado += `M${columna} ${fila}h1v1h-1z`;
+    }
+  }
+  return { trazado, tamano };
 }
 
+/** Lado del módulo del QR para que quepa en su cuadro (`tamano` = módulos por lado). */
+export function celdaQr(tamano: number) {
+  return Math.max(2, Math.floor(LADO_QR / tamano));
+}
+
+/**
+ * Alto de letra del código para que llene el ancho de la columna. En una
+ * fuente monoespaciada cada carácter mide ~0.6 del alto; se usa 0.62 para
+ * dejar un respiro y que el código nunca se corte.
+ */
+export function altoCodigo(codigo: string) {
+  return Math.min(ALTO_MAXIMO_CODIGO, ANCHO_TEXTO / (Math.max(codigo.length, 1) * 0.62));
+}
+
+/**
+ * Posición vertical de cada bloque. El distrito queda arriba y el usuario
+ * abajo; el código va justo debajo del distrito, y la descripción en el
+ * renglón siguiente al código.
+ */
+export function posiciones(distrito: string[], codigo: string, descripcion: string[], usuario: string | null) {
+  const altoDistrito = distrito.length ? distrito.length * RENGLON_DISTRITO + LINEA.separacion + LINEA.grueso : 0;
+  const alturaCodigo = altoCodigo(codigo);
+
+  const yDistrito = MARGEN.arriba;
+  const yCodigo = Math.round(MARGEN.arriba + altoDistrito + (distrito.length ? SEPARACION_DISTRITO : 0));
+  const yDescripcion = Math.round(yCodigo + alturaCodigo + SEPARACION_CODIGO);
+  const yUsuario = MARGEN.arriba + ALTO_TEXTO - LETRA_USUARIO.alto;
+  const yLinea = yDistrito + distrito.length * RENGLON_DISTRITO + LINEA.separacion - 2;
+  return { yDistrito, yLinea, yCodigo, yDescripcion, yUsuario };
+}
+
+/** "@usuario" en un renglón; si no cabe, se corta. */
+function usuarioCorto(usuario: string) {
+  const cabe = Math.floor(ANCHO_TEXTO / LETRA_USUARIO.ancho); // 18
+  const completo = `@${usuario.replace(/^@/, '')}`;
+  return completo.length <= cabe ? completo : `${completo.slice(0, cabe - 1)}.`;
+}
+
+/** Texto ya preparado para la etiqueta (ASCII y cortado en líneas); lo usan la impresión y la vista previa. */
 export function contenidoEtiqueta(datos: DatosEtiqueta) {
-  const codigo = ascii(datos.codigo).toUpperCase();
+  const porRenglon = Math.floor(ANCHO_TEXTO / CARACTER.ancho); // 28
+  const nombreDistrito = datos.distrito?.trim() ?? '';
+  // El catálogo guarda solo el nombre ("Usulután"): en la etiqueta va "Distrito de Usulután".
+  const distrito = !nombreDistrito || /^distrito\b/i.test(nombreDistrito) ? nombreDistrito : `Distrito de ${nombreDistrito}`;
   return {
-    codigo,
-    institucion: lineas(ascii(datos.institucion ?? '').toUpperCase(), Math.floor(ANCHO_TEXTO / 8), 2),
-    descripcion: lineas(ascii(datos.descripcion), Math.floor(ANCHO_TEXTO / 8), 2),
-    usuario: datos.usuario?.trim() ? lineas(`Usuario: ${ascii(datos.usuario)}`, Math.floor(ANCHO_TEXTO / 8), 1)[0] : null,
+    codigo: ascii(datos.codigo).toUpperCase(),
+    distrito: lineas(ascii(distrito).toUpperCase(), porRenglon, 2),
+    descripcion: lineas(ascii(datos.descripcion), Math.floor(ANCHO_TEXTO / LETRA_DESCRIPCION.ancho), 3), // 18 por renglón
+    usuario: datos.usuario?.trim() ? usuarioCorto(ascii(datos.usuario)) : null,
   };
 }
 
 /** TSPL: Xprinter, HPRT, Munbyn, TSC y la mayoría de impresoras de etiquetas. */
 function tspl(datos: DatosEtiqueta, copias: number): Uint8Array {
-  const { codigo, institucion, descripcion, usuario } = contenidoEtiqueta(datos);
-  const { yCodigo, yDescripcion, yUsuario } = posiciones(institucion, descripcion);
+  const { codigo, distrito, descripcion, usuario } = contenidoEtiqueta(datos);
+  const { yDistrito, yLinea, yCodigo, yDescripcion, yUsuario } = posiciones(distrito, codigo, descripcion, usuario);
   const comillas = (valor: string) => valor.replace(/"/g, "'");
-  // Fuente "2" (12 × 20) para el código si cabe; si no, la "1" (8 × 12) al doble de alto.
-  const fuenteCodigo = codigo.length * 12 <= ANCHO_TEXTO ? '"2",0,1,1' : '"1",0,1,2';
+  const fuenteCodigo =
+    FUENTES_CODIGO.find((opcion) => codigo.length * opcion.ancho <= ANCHO_TEXTO) ?? FUENTES_CODIGO[FUENTES_CODIGO.length - 1];
+  // Centra el código en el alto que ocupa en la vista previa.
+  const yTextoCodigo = Math.round(yCodigo + (altoCodigo(codigo) - fuenteCodigo.alto) / 2);
+  const modulos = trazadoQr(codigo).tamano;
+  const celda = celdaQr(modulos);
+  const margenQr = Math.floor((LADO_QR - modulos * celda) / 2);
 
   const comandos = [
-    'SIZE 50 mm,25 mm',
+    'SIZE 54 mm,25.4 mm',
     'GAP 2 mm,0 mm',
     'DIRECTION 1',
     'DENSITY 10',
+    // Al terminar, la impresora deja el espacio entre viñetas en la barra de corte.
+    'SET TEAR ON',
     'CLS',
-    `QRCODE 20,28,M,7,A,0,"${comillas(codigo)}"`,
-    ...institucion.map((linea, i) => `TEXT ${X_TEXTO},${22 + i * 14},"1",0,1,1,"${comillas(linea)}"`),
-    `TEXT ${X_TEXTO},${yCodigo},${fuenteCodigo},"${comillas(codigo)}"`,
-    ...descripcion.map((linea, i) => `TEXT ${X_TEXTO},${yDescripcion + i * 16},"1",0,1,1,"${comillas(linea)}"`),
-    usuario ? `TEXT ${X_TEXTO},${yUsuario},"1",0,1,1,"${comillas(usuario)}"` : '',
+    `QRCODE ${MARGEN.izquierda + margenQr},${MARGEN.arriba + margenQr},M,${celda},A,0,"${comillas(codigo)}"`,
+    ...distrito.map((linea, i) => `TEXT ${X_TEXTO},${yDistrito + i * RENGLON_DISTRITO},"1",0,1,1,"${comillas(linea)}"`),
+    distrito.length ? `BAR ${X_TEXTO},${yLinea},${ANCHO_TEXTO},${LINEA.grueso}` : '',
+    `TEXT ${X_TEXTO},${yTextoCodigo},${fuenteCodigo.fuente},"${comillas(codigo)}"`,
+    ...descripcion.map((linea, i) => `TEXT ${X_TEXTO},${yDescripcion + i * RENGLON_DESCRIPCION},"2",0,1,1,"${comillas(linea)}"`),
+    usuario ? `TEXT ${X_TEXTO + ANCHO_TEXTO - usuario.length * LETRA_USUARIO.ancho},${yUsuario},"2",0,1,1,"${comillas(usuario)}"` : '',
     `PRINT ${copias},1`,
     '',
   ];
@@ -143,22 +248,31 @@ function tspl(datos: DatosEtiqueta, copias: number): Uint8Array {
 
 /** ZPL: Zebra. */
 function zpl(datos: DatosEtiqueta, copias: number): Uint8Array {
-  const { codigo, institucion, descripcion, usuario } = contenidoEtiqueta(datos);
+  const { codigo, distrito, descripcion, usuario } = contenidoEtiqueta(datos);
   const campo = (valor: string) => valor.replace(/[\^~]/g, ' ');
-  const { yCodigo, yDescripcion, yUsuario } = posiciones(institucion, descripcion);
+  const { yDistrito, yLinea, yCodigo, yDescripcion, yUsuario } = posiciones(distrito, codigo, descripcion, usuario);
+  const modulos = trazadoQr(codigo).tamano;
+  const celda = celdaQr(modulos);
+  const margenQr = Math.floor((LADO_QR - modulos * celda) / 2);
+  // La fuente 0 de Zebra es escalable: se estira a lo ancho para que el código llene la columna.
+  const alto = Math.round(altoCodigo(codigo));
+  // Sin pasar de 1.2 veces el alto, para que un código corto no se deforme.
+  const anchoLetra = Math.min(Math.round(alto * 1.2), Math.round(ANCHO_TEXTO / Math.max(codigo.length, 1) / 0.62));
 
   const comandos = [
     '^XA',
     `^PW${ANCHO}`,
     `^LL${ALTO}`,
     '^LH0,0',
-    `^FO16,20^BQN,2,7^FDMA,${campo(codigo)}^FS`,
-    institucion.length
-      ? `^FO${X_TEXTO},22^A0N,16,14^FB${ANCHO_TEXTO},2,2,L^FD${campo(institucion.join(' '))}^FS`
+    // ^BQ añade 10 puntos de margen arriba del QR.
+    `^FO${MARGEN.izquierda + margenQr},${MARGEN.arriba + margenQr - 10}^BQN,2,${celda}^FDMA,${campo(codigo)}^FS`,
+    distrito.length
+      ? `^FO${X_TEXTO},${yDistrito}^A0N,14,12^FB${ANCHO_TEXTO},2,0,L^FD${campo(distrito.join(' '))}^FS`
       : '',
-    `^FO${X_TEXTO},${yCodigo}^A0N,26,${codigo.length > 15 ? 13 : 15}^FB${ANCHO_TEXTO},1,0,L^FD${campo(codigo)}^FS`,
-    `^FO${X_TEXTO},${yDescripcion}^A0N,18,16^FB${ANCHO_TEXTO},2,2,L^FD${campo(descripcion.join(' '))}^FS`,
-    usuario ? `^FO${X_TEXTO},${yUsuario}^A0N,16,14^FB${ANCHO_TEXTO},1,0,L^FD${campo(usuario)}^FS` : '',
+    distrito.length ? `^FO${X_TEXTO},${yLinea}^GB${ANCHO_TEXTO},${LINEA.grueso},${LINEA.grueso}^FS` : '',
+    `^FO${X_TEXTO},${yCodigo}^A0N,${alto},${anchoLetra}^FB${ANCHO_TEXTO},1,0,L^FD${campo(codigo)}^FS`,
+    `^FO${X_TEXTO},${yDescripcion}^A0N,20,18^FB${ANCHO_TEXTO},3,2,L^FD${campo(descripcion.join(' '))}^FS`,
+    usuario ? `^FO${X_TEXTO},${yUsuario}^A0N,20,18^FB${ANCHO_TEXTO},1,0,R^FD${campo(usuario)}^FS` : '',
     `^PQ${copias}`,
     '^XZ',
   ];
@@ -167,7 +281,7 @@ function zpl(datos: DatosEtiqueta, copias: number): Uint8Array {
 
 /** ESC/POS: impresoras de tickets de 58 mm (rollo continuo). */
 function escpos(datos: DatosEtiqueta, copias: number): Uint8Array {
-  const { codigo, institucion, descripcion, usuario } = contenidoEtiqueta(datos);
+  const { codigo, distrito, descripcion, usuario } = contenidoEtiqueta(datos);
   const ESC = 0x1b;
   const GS = 0x1d;
   const qr = texto(codigo);
@@ -176,7 +290,7 @@ function escpos(datos: DatosEtiqueta, copias: number): Uint8Array {
   const una = unir([
     [ESC, 0x40], // reiniciar
     [ESC, 0x61, 0x01], // centrar
-    institucion.length ? unir([texto(institucion.join(' ')), [0x0a]]) : [],
+    distrito.length ? unir([texto(distrito.join(' ')), [0x0a]]) : [],
     [GS, 0x28, 0x6b, 0x04, 0x00, 0x31, 0x41, 0x32, 0x00], // QR modelo 2
     [GS, 0x28, 0x6b, 0x03, 0x00, 0x31, 0x43, 0x06], // tamaño de módulo 6
     [GS, 0x28, 0x6b, 0x03, 0x00, 0x31, 0x45, 0x31], // corrección M

@@ -10,6 +10,7 @@ import {
   capturaDe,
   EN_EXPO_GO,
   ErrorDeImpresion,
+  AVANCE_CORTE,
   guardarImpresora,
   imprimirEtiquetas,
   leerImpresora,
@@ -17,7 +18,7 @@ import {
   type ImpresoraEncontrada,
   type ImpresoraGuardada,
 } from '@/lib/impresora';
-import { nombreDeInstitucion } from '@/lib/parametros';
+import { useSesion } from '@/lib/sesion';
 import { colores } from '@/theme';
 
 function mensajeDe(error: unknown): string {
@@ -34,11 +35,15 @@ export default function Impresora() {
   const [error, setError] = useState<string | null>(null);
   const vista = useRef<ViewInstance>(null);
   const { width } = useWindowDimensions();
-  const [institucion, setInstitucion] = useState('');
-  const muestra = { codigo: '112501231230-00', descripcion: 'Etiqueta de prueba', institucion, usuario: 'Nombre Apellido' };
+  const { perfil } = useSesion();
+  const muestra = {
+    codigo: '112501231230-00',
+    descripcion: 'Etiqueta de prueba',
+    distrito: 'Usulután',
+    usuario: perfil?.usuario ?? 'usuario',
+  };
 
   useEffect(() => {
-    nombreDeInstitucion().then(setInstitucion);
     leerImpresora().then((impresora) => {
       setGuardada(impresora);
       if (impresora) setLenguaje(impresora.lenguaje);
@@ -79,6 +84,16 @@ export default function Impresora() {
     }
   };
 
+  const avanceCorte = guardada?.avanceCorte ?? AVANCE_CORTE.porDefecto;
+
+  const cambiarAvance = async (cambio: number) => {
+    if (!guardada) return;
+    const valor = Math.min(AVANCE_CORTE.maximo, Math.max(AVANCE_CORTE.minimo, avanceCorte + cambio));
+    const actualizada = { ...guardada, avanceCorte: valor };
+    await guardarImpresora(actualizada);
+    setGuardada(actualizada);
+  };
+
   const imprimirPrueba = async () => {
     if (!guardada) return;
     setError(null);
@@ -115,7 +130,7 @@ export default function Impresora() {
         <Text style={styles.tituloGrupo}>Etiqueta de prueba</Text>
         <View style={styles.vista}>
           <VistaEtiqueta ref={vista} datos={muestra} ancho={Math.min(width - 64, 340)} />
-          <Text style={styles.detalle}>50 × 25 mm · vista a escala</Text>
+          <Text style={styles.detalle}>2⅛ × 1 in · vista a escala</Text>
         </View>
       </View>
 
@@ -128,7 +143,7 @@ export default function Impresora() {
             </View>
             <View style={styles.textos}>
               <Text style={styles.nombre}>{guardada.nombre}</Text>
-              <Text style={styles.detalle}>Etiqueta de 50 × 25 mm</Text>
+              <Text style={styles.detalle}>Etiqueta de 2⅛ × 1 in</Text>
             </View>
             <Pressable onPress={olvidar} hitSlop={10} accessibilityRole="button" accessibilityLabel="Quitar impresora">
               <Text style={styles.quitar}>Quitar</Text>
@@ -205,6 +220,47 @@ export default function Impresora() {
           Si no sabes cuál es, imprime la etiqueta de prueba con cada opción: la correcta sale con el QR y el texto.
         </Text>
       </View>
+
+      {guardada && lenguaje === 'escpos' && (
+        <View style={styles.grupo}>
+          <Text style={styles.tituloGrupo}>Avance para cortar</Text>
+          <View style={styles.tarjeta}>
+            <View style={styles.textos}>
+              <Text style={styles.nombre}>Papel después de cada etiqueta</Text>
+              <Text style={styles.detalle}>Para que el corte no caiga sobre lo impreso</Text>
+            </View>
+            <View style={styles.contador}>
+              <Pressable
+                onPress={() => cambiarAvance(-AVANCE_CORTE.paso)}
+                disabled={avanceCorte <= AVANCE_CORTE.minimo}
+                hitSlop={8}
+                accessibilityRole="button"
+                accessibilityLabel="Menos avance"
+                style={[styles.botonContador, avanceCorte <= AVANCE_CORTE.minimo && styles.deshabilitado]}
+              >
+                <Ionicons name="remove" size={20} color={colores.azul} />
+              </Pressable>
+              <Text style={styles.valorContador} accessibilityLiveRegion="polite">
+                {avanceCorte} mm
+              </Text>
+              <Pressable
+                onPress={() => cambiarAvance(AVANCE_CORTE.paso)}
+                disabled={avanceCorte >= AVANCE_CORTE.maximo}
+                hitSlop={8}
+                accessibilityRole="button"
+                accessibilityLabel="Más avance"
+                style={[styles.botonContador, avanceCorte >= AVANCE_CORTE.maximo && styles.deshabilitado]}
+              >
+                <Ionicons name="add" size={20} color={colores.azul} />
+              </Pressable>
+            </View>
+          </View>
+          <Text style={styles.ayuda}>
+            Imprime la etiqueta de prueba: si todavía tienes que halar el papel para cortarla, sube el avance; si queda
+            mucho papel en blanco, bájalo.
+          </Text>
+        </View>
+      )}
     </ScrollView>
   );
 }
@@ -248,6 +304,30 @@ const styles = StyleSheet.create({
     textTransform: 'uppercase',
     color: colores.textoSuave,
     marginLeft: 4,
+  },
+  contador: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  botonContador: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#eef2fb',
+  },
+  deshabilitado: {
+    opacity: 0.4,
+  },
+  valorContador: {
+    minWidth: 52,
+    textAlign: 'center',
+    fontSize: 16,
+    fontWeight: '600',
+    fontVariant: ['tabular-nums'],
+    color: colores.texto,
   },
   tarjeta: {
     flexDirection: 'row',

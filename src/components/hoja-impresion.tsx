@@ -16,26 +16,27 @@ import {
   leerImpresora,
   type ImpresoraGuardada,
 } from '@/lib/impresora';
-import { nombreDeInstitucion } from '@/lib/parametros';
+import { useSesion } from '@/lib/sesion';
 import { colores } from '@/theme';
 
 type Props = {
   visible: boolean;
   codigo: string;
   descripcion: string;
-  /** Responsable del bien, en nombre corto. */
-  usuario?: string | null;
+  /** Distrito al que pertenece el bien. */
+  distrito?: string | null;
   onCerrar: () => void;
 };
 
 const MAXIMO_COPIAS = 10;
 
 /** Hoja con la vista previa de la etiqueta, el número de copias y el botón de imprimir. */
-export function HojaImpresion({ visible, codigo, descripcion, usuario, onCerrar }: Props) {
+export function HojaImpresion({ visible, codigo, descripcion, distrito, onCerrar }: Props) {
+  // La etiqueta lleva el @usuario de quien la imprime.
+  const usuario = useSesion().perfil?.usuario;
   const { bottom } = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const [impresora, setImpresora] = useState<ImpresoraGuardada | null>(null);
-  const [institucion, setInstitucion] = useState('');
   const [copias, setCopias] = useState(1);
   const [imprimiendo, setImprimiendo] = useState(false);
   const [enviada, setEnviada] = useState(false);
@@ -48,10 +49,9 @@ export function HojaImpresion({ visible, codigo, descripcion, usuario, onCerrar 
     setEnviada(false);
     setError(null);
     leerImpresora().then(setImpresora);
-    nombreDeInstitucion().then(setInstitucion);
   }, [visible]);
 
-  const datos: DatosEtiqueta = { codigo, descripcion, institucion, usuario };
+  const datos: DatosEtiqueta = { codigo, descripcion, distrito, usuario };
   const tipo = LENGUAJES.find((opcion) => opcion.valor === impresora?.lenguaje)?.etiqueta;
 
   const configurar = () => {
@@ -81,14 +81,8 @@ export function HojaImpresion({ visible, codigo, descripcion, usuario, onCerrar 
 
         <View style={styles.vista}>
           <VistaEtiqueta ref={vista} datos={datos} ancho={Math.min(width - 64, 340)} />
-          <Text style={styles.medida}>50 × 25 mm · vista a escala</Text>
+          <Text style={styles.medida}>2⅛ × 1 in · vista a escala</Text>
         </View>
-
-        {!institucion && (
-          <Text style={styles.nota}>
-            El nombre de la institución está vacío. Puedes llenarlo en Menú → Parámetros.
-          </Text>
-        )}
 
         <View style={styles.fila}>
           <Text style={styles.etiquetaFila}>Copias</Text>

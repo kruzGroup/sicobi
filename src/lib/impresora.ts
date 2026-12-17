@@ -4,7 +4,9 @@ import type { RefObject } from 'react';
 import { PermissionsAndroid, Platform, type ViewInstance } from 'react-native';
 import type PosPrinter from 'react-native-thermal-pos-printer';
 
-import { generarEtiqueta, type DatosEtiqueta, type Lenguaje } from '@/lib/etiqueta';
+import { generarEtiqueta, MEDIDAS, type DatosEtiqueta, type Lenguaje } from '@/lib/etiqueta';
+
+const PROPORCION_ETIQUETA = MEDIDAS.alto / MEDIDAS.ancho;
 
 /**
  * Impresión de etiquetas en una impresora térmica por Bluetooth clásico (SPP),
@@ -22,7 +24,16 @@ export type ImpresoraGuardada = {
   id: string;
   nombre: string;
   lenguaje: Lenguaje;
+  /** Papel que avanza después de cada etiqueta (ESC/POS), en mm, para cortarla sin halar. */
+  avanceCorte?: number;
 };
+
+/**
+ * Avance después de cada etiqueta en impresoras de tickets. La barra de corte
+ * está unos milímetros por encima del cabezal: sin avance, el corte cae sobre
+ * lo impreso. Cada impresora es distinta, por eso se ajusta en Ajustes → Impresora.
+ */
+export const AVANCE_CORTE = { porDefecto: 14, minimo: 0, maximo: 40, paso: 2 } as const;
 
 const CLAVE = 'sicobi.impresora';
 
@@ -141,12 +152,24 @@ export function capturaDe(vista: RefObject<ViewInstance | null>): CapturarEtique
     const { captureRef } = require('react-native-view-shot') as {
       captureRef: (vista: unknown, opciones: object) => Promise<string>;
     };
-    return captureRef(vista, { format: 'png', result: 'base64', width: ANCHO_CAPTURA, height: ANCHO_CAPTURA / 2 });
+    const alto = Math.round(ANCHO_CAPTURA * PROPORCION_ETIQUETA);
+    return captureRef(vista, { format: 'png', result: 'base64', width: ANCHO_CAPTURA, height: alto });
   };
 }
 
-// Avance de papel entre copias para poder cortarlas (ESC d n).
-const AVANCE_ENTRE_COPIAS = [0x1b, 0x64, 0x03];
+const PUNTOS_POR_MM = 8; // 203 dpi
+
+/** Avanza el papel `mm` milímetros (ESC J n, en puntos; n llega hasta 255 por comando). */
+function avanzarPapel(mm: number): number[] {
+  let puntos = Math.round(Math.max(0, mm) * PUNTOS_POR_MM);
+  const comandos: number[] = [];
+  while (puntos > 0) {
+    const tramo = Math.min(puntos, 255);
+    comandos.push(0x1b, 0x4a, tramo);
+    puntos -= tramo;
+  }
+  return comandos;
+}
 
 /** Envía una o varias etiquetas a la impresora guardada. */
 export async function imprimirEtiquetas(
@@ -177,7 +200,9 @@ export async function imprimirEtiquetas(
       if (imagen) {
         // La librería la ajusta al ancho del rollo de 58 mm y la envía por partes.
         await impresora.printImage(imagen, { align: 'CENTER' });
-        await impresora.sendRawCommand(AVANCE_ENTRE_COPIAS);
+        // Avance para que la etiqueta pase la barra de corte.
+        const avance = avanzarPapel(guardada.avanceCorte ?? AVANCE_CORTE.porDefecto);
+        if (avance.length) await impresora.sendRawCommand(avance);
       } else {
         await impresora.printRaw(Array.from(generarEtiqueta(guardada.lenguaje, datos)));
       }

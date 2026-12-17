@@ -19,7 +19,7 @@ import { MensajeError } from '@/components/mensaje-error';
 import { COLUMNAS_DETALLE, estadoDe, estiloDeCategoria, type BienDetalle } from '@/lib/bienes';
 import { useSesion } from '@/lib/sesion';
 import { supabase } from '@/lib/supabase';
-import { esHoy, formatearDinero, formatearFecha, haceCuanto, nombreCorto } from '@/lib/texto';
+import { esHoy, formatearDinero, formatearFecha, haceCuanto } from '@/lib/texto';
 import { useReducirMovimiento } from '@/lib/use-reducir-movimiento';
 import { colores, movimiento } from '@/theme';
 
@@ -322,7 +322,7 @@ export default function DetalleBien() {
         visible={hojaImpresion}
         codigo={bien.codigo}
         descripcion={bien.descripcion}
-        usuario={bien.empleados ? nombreCorto(bien.empleados.name, bien.empleados.lastname) : null}
+        distrito={bien.distritos?.name}
         onCerrar={() => setHojaImpresion(false)}
       />
     </View>

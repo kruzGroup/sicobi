@@ -1,98 +1,107 @@
-import { create } from 'qrcode';
-import { useMemo, type Ref } from 'react';
+import type { Ref } from 'react';
 import { Platform, StyleSheet, Text, View, type ViewInstance } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
-import { contenidoEtiqueta, MEDIDAS, posiciones, type DatosEtiqueta } from '@/lib/etiqueta';
+import { altoCodigo, celdaQr, contenidoEtiqueta, MEDIDAS, posiciones, trazadoQr, type DatosEtiqueta } from '@/lib/etiqueta';
 import { colores } from '@/theme';
 
 const MONO = Platform.select({ ios: 'Menlo', default: 'monospace' });
-// En una fuente monoespaciada, cada carácter mide ~0.6 veces el tamaño de letra.
-const PROPORCION_MONO = 0.6;
 
 type Props = {
   datos: DatosEtiqueta;
-  /** Ancho en pantalla; el alto es la mitad (50 × 25 mm). */
+  /** Ancho en pantalla; el alto sigue la proporción de la etiqueta (2⅛ × 1 in). */
   ancho?: number;
   /** Área de la etiqueta sin el borde, para capturarla como imagen e imprimirla. */
   ref?: Ref<ViewInstance>;
 };
 
-/** Trazado SVG del QR: un cuadrado por módulo oscuro. */
-function trazadoQr(texto: string) {
-  const qr = create(texto || ' ', { errorCorrectionLevel: 'M' });
-  const tamano = qr.modules.size;
-  let trazado = '';
-  for (let fila = 0; fila < tamano; fila++) {
-    for (let columna = 0; columna < tamano; columna++) {
-      if (qr.modules.get(fila, columna)) trazado += `M${columna} ${fila}h1v1h-1z`;
-    }
-  }
-  return { trazado, tamano };
-}
-
 /**
- * Vista previa a escala de la etiqueta de 50 × 25 mm, con las mismas
+ * Vista previa a escala de la etiqueta de 2⅛ × 1 in, con las mismas
  * posiciones y cortes de línea que se envían a la impresora.
  */
 export function VistaEtiqueta({ datos, ancho = 300, ref }: Props) {
-  const { codigo, institucion, descripcion, usuario } = contenidoEtiqueta(datos);
-  const qr = useMemo(() => trazadoQr(codigo), [codigo]);
+  const { codigo, distrito, descripcion, usuario } = contenidoEtiqueta(datos);
+  const qr = trazadoQr(codigo);
   const escala = ancho / MEDIDAS.ancho;
   const puntos = (valor: number) => valor * escala;
 
-  // Fuentes de la impresora: "1" = 8 × 12 puntos, "2" = 12 × 20 puntos.
-  const fuente = (anchoCaracter: number, altoCaracter: number) => ({
-    fontFamily: MONO,
-    fontSize: puntos(anchoCaracter / PROPORCION_MONO),
-    lineHeight: puntos(altoCaracter),
-    height: puntos(altoCaracter),
+  const { yDistrito, yLinea, yCodigo, yDescripcion, yUsuario } = posiciones(distrito, codigo, descripcion, usuario);
+  const celda = celdaQr(qr.tamano);
+  const margenQr = Math.floor((MEDIDAS.ladoQr - qr.tamano * celda) / 2);
+  const ladoQr = puntos(qr.tamano * celda);
+  const alto = puntos(MEDIDAS.alto);
+
+  // Texto alineado a la columna de la derecha, un renglón por elemento.
+  const renglon = (top: number, alturaRenglon: number) => ({
+    left: puntos(MEDIDAS.xTexto),
+    width: puntos(MEDIDAS.anchoTexto),
+    top: puntos(top),
+    height: puntos(alturaRenglon),
+    lineHeight: puntos(alturaRenglon),
   });
-  const codigoGrande = codigo.length * 12 <= MEDIDAS.ancho - MEDIDAS.xTexto - 12;
-  const { yCodigo, yDescripcion, yUsuario } = posiciones(institucion, descripcion);
-  const ladoQr = puntos(qr.tamano * MEDIDAS.celdaQr);
+  const letraCodigo = altoCodigo(codigo);
 
   return (
     <View
-      style={[styles.etiqueta, { width: ancho + 2 * BORDE, height: puntos(MEDIDAS.alto) + 2 * BORDE }]}
+      style={[styles.etiqueta, { width: ancho + 2 * BORDE, height: alto + 2 * BORDE }]}
       accessible
-      accessibilityLabel={`Vista previa de la etiqueta: ${codigo}, ${descripcion.join(' ')}${usuario ? `, ${usuario}` : ''}`}
+      accessibilityLabel={`Vista previa de la etiqueta: ${distrito.length ? `${distrito.join(' ')}, ` : ''}${codigo}, ${descripcion.join(' ')}${usuario ? `, ${usuario}` : ''}`}
     >
-      <View ref={ref} collapsable={false} style={[styles.area, { width: ancho, height: puntos(MEDIDAS.alto) }]}>
+      <View ref={ref} collapsable={false} style={[styles.area, { width: ancho, height: alto }]}>
         <Svg
           width={ladoQr}
           height={ladoQr}
           viewBox={`0 0 ${qr.tamano} ${qr.tamano}`}
-          style={{ position: 'absolute', left: puntos(MEDIDAS.xQr), top: puntos(MEDIDAS.yQr) }}
+          style={{ position: 'absolute', left: puntos(MEDIDAS.xQr + margenQr), top: puntos(MEDIDAS.yQr + margenQr) }}
         >
-          <Path d={qr.trazado} fill="#111111" />
+          <Path d={qr.trazado} fill="#000000" />
         </Svg>
 
-        {institucion.map((linea, indice) => (
+        {distrito.map((linea, indice) => (
           <Text
-            key={`i${indice}`}
+            key={`d${indice}`}
             numberOfLines={1}
-            style={[styles.texto, fuente(8, 12), { left: puntos(MEDIDAS.xTexto), top: puntos(22 + indice * 14) }]}
+            style={[
+              styles.texto,
+              styles.distrito,
+              { fontSize: puntos(11) },
+              renglon(yDistrito + indice * MEDIDAS.renglonDistrito, MEDIDAS.renglonDistrito),
+            ]}
           >
             {linea}
           </Text>
         ))}
+        {distrito.length > 0 && (
+          <View
+            style={[
+              styles.linea,
+              {
+                left: puntos(MEDIDAS.xTexto),
+                width: puntos(MEDIDAS.anchoTexto),
+                top: puntos(yLinea),
+                height: Math.max(1, puntos(MEDIDAS.linea.grueso)),
+              },
+            ]}
+          />
+        )}
+
         <Text
           numberOfLines={1}
-          style={[
-            styles.texto,
-            styles.codigo,
-            codigoGrande ? fuente(12, 20) : { ...fuente(8, 24), transform: [{ scaleY: 2 }] },
-            { left: puntos(MEDIDAS.xTexto), top: puntos(yCodigo) },
-          ]}
+          style={[styles.texto, styles.codigo, { fontSize: puntos(letraCodigo) }, renglon(yCodigo, letraCodigo)]}
         >
           {codigo}
         </Text>
+
         {descripcion.map((linea, indice) => (
           <Text
-            key={`d${indice}`}
+            key={`s${indice}`}
             numberOfLines={1}
-            style={[styles.texto, fuente(8, 12), { left: puntos(MEDIDAS.xTexto), top: puntos(yDescripcion + indice * 16) }]}
+            style={[
+              styles.texto,
+              styles.descripcion,
+              { fontSize: puntos(MEDIDAS.letraDescripcion.alto - 1) },
+              renglon(yDescripcion + indice * MEDIDAS.renglonDescripcion, MEDIDAS.renglonDescripcion),
+            ]}
           >
             {linea}
           </Text>
@@ -100,7 +109,7 @@ export function VistaEtiqueta({ datos, ancho = 300, ref }: Props) {
         {!!usuario && (
           <Text
             numberOfLines={1}
-            style={[styles.texto, fuente(8, 12), { left: puntos(MEDIDAS.xTexto), top: puntos(yUsuario) }]}
+            style={[styles.texto, styles.usuario, { fontSize: puntos(MEDIDAS.letraUsuario.alto - 1) }, renglon(yUsuario, MEDIDAS.letraUsuario.alto)]}
           >
             {usuario}
           </Text>
@@ -131,10 +140,25 @@ const styles = StyleSheet.create({
   },
   texto: {
     position: 'absolute',
-    color: '#111111',
+    color: '#000000',
     includeFontPadding: false,
   },
+  distrito: {
+    fontWeight: '800',
+  },
+  linea: {
+    position: 'absolute',
+    backgroundColor: '#000000',
+  },
   codigo: {
-    fontWeight: '700',
+    fontFamily: MONO,
+    fontWeight: '800',
+  },
+  descripcion: {
+    fontWeight: '600',
+  },
+  usuario: {
+    fontWeight: '500',
+    textAlign: 'right',
   },
 });
