@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { Alert, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Boton } from '@/components/boton';
 import { CampoTexto } from '@/components/campo-texto';
+import { useDialogo } from '@/components/dialogo';
 import { FilaMenu, GrupoMenu } from '@/components/fila-menu';
 import { InsigniaRol } from '@/components/insignia';
 import { MensajeError } from '@/components/mensaje-error';
@@ -13,6 +14,7 @@ import { crearEstilos } from '@/theme';
 export default function MiPerfil() {
   const styles = useEstilos();
   const { perfil } = useSesion();
+  const { exito } = useDialogo();
   const [nueva, setNueva] = useState('');
   const [confirmacion, setConfirmacion] = useState('');
   const [guardando, setGuardando] = useState(false);
@@ -44,7 +46,7 @@ export default function MiPerfil() {
 
     setNueva('');
     setConfirmacion('');
-    Alert.alert('Listo', 'Tu contraseña se cambió correctamente.');
+    exito({ titulo: 'Contraseña cambiada', mensaje: 'Úsala la próxima vez que entres a SICOBI.' });
   };
 
   if (!perfil) {

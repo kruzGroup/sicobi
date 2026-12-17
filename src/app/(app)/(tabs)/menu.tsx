@@ -1,8 +1,9 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback } from 'react';
-import { Alert, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 
 import { Aparecer } from '@/components/aparecer';
+import { useDialogo } from '@/components/dialogo';
 import { FilaMenu, GrupoMenu } from '@/components/fila-menu';
 import { InsigniaRol } from '@/components/insignia';
 import { iniciales } from '@/components/tarjeta-usuario';
@@ -16,6 +17,7 @@ export default function Menu() {
   const colores = useColores();
   const temaOscuro = useTemaOscuroHabilitado();
   const { perfil, esAdmin, recargarPerfil } = useSesion();
+  const { confirmar } = useDialogo();
   const puedeEditar = !!perfil && perfil.activo && perfil.rol !== 'consulta';
 
   useFocusEffect(
@@ -24,11 +26,15 @@ export default function Menu() {
     }, [recargarPerfil]),
   );
 
-  const confirmarCierre = () => {
-    Alert.alert('Cerrar sesión', '¿Seguro que quieres salir de SICOBI?', [
-      { text: 'Cancelar', style: 'cancel' },
-      { text: 'Cerrar sesión', style: 'destructive', onPress: () => supabase.auth.signOut() },
-    ]);
+  const confirmarCierre = async () => {
+    const salir = await confirmar({
+      titulo: '¿Cerrar sesión?',
+      mensaje: '¿Seguro que quieres salir de SICOBI?',
+      confirmar: 'Cerrar sesión',
+      tono: 'peligro',
+      icono: 'log-out-outline',
+    });
+    if (salir) supabase.auth.signOut();
   };
 
   return (

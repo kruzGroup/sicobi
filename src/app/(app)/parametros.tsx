@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
@@ -12,6 +11,7 @@ import {
 
 import { Boton } from '@/components/boton';
 import { CampoTexto } from '@/components/campo-texto';
+import { useDialogo } from '@/components/dialogo';
 import { MensajeError } from '@/components/mensaje-error';
 import { supabase } from '@/lib/supabase';
 import type { Parametro } from '@/lib/tipos';
@@ -20,6 +20,7 @@ import { crearEstilos, useColores } from '@/theme';
 export default function Parametros() {
   const styles = useEstilos();
   const colores = useColores();
+  const { exito } = useDialogo();
   const [parametros, setParametros] = useState<Parametro[]>([]);
   const [valores, setValores] = useState<Record<string, string>>({});
   const [cargando, setCargando] = useState(true);
@@ -69,7 +70,7 @@ export default function Parametros() {
 
     await cargar();
     setGuardando(false);
-    Alert.alert('Listo', 'Los parámetros se guardaron.');
+    exito({ titulo: 'Parámetros guardados', mensaje: 'Los cambios ya están aplicados.' });
   };
 
   if (cargando) {

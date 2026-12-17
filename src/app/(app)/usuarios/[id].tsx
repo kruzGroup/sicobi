@@ -2,7 +2,6 @@ import { Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
@@ -13,6 +12,7 @@ import {
 
 import { Boton } from '@/components/boton';
 import { CampoTexto } from '@/components/campo-texto';
+import { useDialogo } from '@/components/dialogo';
 import { FilaMenu, GrupoMenu } from '@/components/fila-menu';
 import { Insignia } from '@/components/insignia';
 import { MensajeError } from '@/components/mensaje-error';
@@ -34,6 +34,7 @@ export default function DetalleUsuario() {
   const colores = useColores();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { perfil: miPerfil, esSuperadmin, recargarPerfil } = useSesion();
+  const { confirmar, avisar } = useDialogo();
   const esUnoMismo = miPerfil?.id === id;
 
   const [usuario, setUsuario] = useState<Perfil | null>(null);
@@ -109,62 +110,57 @@ export default function DetalleUsuario() {
     }
   };
 
-  const restablecerContrasena = () => {
+  const restablecerContrasena = async () => {
     const nueva = generarContrasenaTemporal();
 
-    Alert.alert(
-      'Restablecer contraseña',
-      `Se asignará una contraseña temporal nueva a ${usuario.nombre}. La actual dejará de funcionar.`,
-      [
-        { text: 'Cancelar', style: 'cancel' },
-        {
-          text: 'Restablecer',
-          onPress: async () => {
-            setOcupado(true);
-            try {
-              await gestionarUsuario({ accion: 'restablecer_contrasena', id: usuario.id, contrasena: nueva });
-              Alert.alert(
-                'Contraseña restablecida',
-                `Entrégale a ${usuario.nombre} su nueva contraseña:\n\n${nueva}`,
-              );
-            } catch (excepcion) {
-              setError((excepcion as Error).message);
-            } finally {
-              setOcupado(false);
-            }
-          },
-        },
-      ],
-    );
+    const aceptado = await confirmar({
+      titulo: 'Restablecer contraseña',
+      mensaje: `Se asignará una contraseña temporal nueva a ${usuario.nombre}. La actual dejará de funcionar.`,
+      confirmar: 'Restablecer',
+      tono: 'aviso',
+      icono: 'key-outline',
+    });
+    if (!aceptado) return;
+
+    setOcupado(true);
+    try {
+      await gestionarUsuario({ accion: 'restablecer_contrasena', id: usuario.id, contrasena: nueva });
+      avisar({
+        titulo: 'Contraseña restablecida',
+        mensaje: `Entrégale a ${usuario.nombre} su nueva contraseña:\n\n${nueva}`,
+        tono: 'exito',
+        icono: 'key-outline',
+      });
+    } catch (excepcion) {
+      setError((excepcion as Error).message);
+    } finally {
+      setOcupado(false);
+    }
   };
 
-  const cambiarEstado = () => {
+  const cambiarEstado = async () => {
     const activar = !usuario.activo;
 
-    Alert.alert(
-      activar ? 'Activar usuario' : 'Desactivar usuario',
-      activar
+    const aceptado = await confirmar({
+      titulo: activar ? 'Activar usuario' : 'Desactivar usuario',
+      mensaje: activar
         ? `${usuario.nombre} podrá volver a entrar a SICOBI.`
         : `${usuario.nombre} no podrá entrar ni ver información hasta que lo actives de nuevo.`,
-      [
-        { text: 'Cancelar', style: 'cancel' },
-        {
-          text: activar ? 'Activar' : 'Desactivar',
-          style: activar ? 'default' : 'destructive',
-          onPress: async () => {
-            setOcupado(true);
-            try {
-              await gestionarUsuario({ accion: 'cambiar_estado', id: usuario.id, activo: activar });
-              await cargar();
-            } catch (excepcion) {
-              setError((excepcion as Error).message);
-            } finally {
-              setOcupado(false);
-            }
-          },
-        },
-      ],
-    );
+      confirmar: activar ? 'Activar' : 'Desactivar',
+      tono: activar ? 'info' : 'peligro',
+      icono: activar ? 'person-outline' : 'person-remove-outline',
+    });
+    if (!aceptado) return;
+
+    setOcupado(true);
+    try {
+      await gestionarUsuario({ accion: 'cambiar_estado', id: usuario.id, activo: activar });
+      await cargar();
+    } catch (excepcion) {
+      setError((excepcion as Error).message);
+    } finally {
+      setOcupado(false);
+    }
   };
 
   return (

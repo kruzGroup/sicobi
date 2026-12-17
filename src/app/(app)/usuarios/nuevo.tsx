@@ -1,7 +1,6 @@
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
 import {
-  Alert,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -14,6 +13,7 @@ import {
 
 import { Boton } from '@/components/boton';
 import { CampoTexto } from '@/components/campo-texto';
+import { useDialogo } from '@/components/dialogo';
 import { MensajeError } from '@/components/mensaje-error';
 import { SelectorRol } from '@/components/selector-rol';
 import { useSesion } from '@/lib/sesion';
@@ -29,6 +29,7 @@ import { crearEstilos } from '@/theme';
 export default function NuevoUsuario() {
   const styles = useEstilos();
   const { esSuperadmin } = useSesion();
+  const { avisar } = useDialogo();
   const [nombre, setNombre] = useState('');
   const [usuario, setUsuario] = useState('');
   const [usuarioEditado, setUsuarioEditado] = useState(false);
@@ -73,11 +74,12 @@ export default function NuevoUsuario() {
         rol,
       });
 
-      Alert.alert(
-        'Usuario creado',
-        `Entrégale estos datos a ${nombre.trim()}:\n\nUsuario: ${usuario}\nCorreo: ${correo.trim().toLowerCase()}\nContraseña: ${contrasena}\n\nPuede entrar con el usuario o con el correo, y cambiar la contraseña en Menú → Mi perfil.`,
-        [{ text: 'Listo', onPress: () => router.back() }],
-      );
+      avisar({
+        titulo: 'Usuario creado',
+        mensaje: `Entrégale estos datos a ${nombre.trim()}:\n\nUsuario: ${usuario}\nCorreo: ${correo.trim().toLowerCase()}\nContraseña: ${contrasena}\n\nPuede entrar con el usuario o con el correo, y cambiar la contraseña en Menú → Mi perfil.`,
+        tono: 'exito',
+        icono: 'person-add-outline',
+      }).then(() => router.back());
     } catch (excepcion) {
       setError((excepcion as Error).message);
     } finally {

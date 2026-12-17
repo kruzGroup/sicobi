@@ -55,8 +55,42 @@ type Props = {
   inicial?: BienDetalle;
   /** Código ya conocido al registrar, p. ej. leído de una etiqueta. */
   codigoInicial?: string;
-  onGuardado: (id: number) => void;
+  /** `cambios`: al editar, los nombres de los campos que cambiaron (vacío si no cambió nada). */
+  onGuardado: (id: number, cambios: string[]) => void;
 };
+
+/** Nombre de cada campo, para avisar qué se cambió al editar. */
+const NOMBRES_DE_CAMPOS = {
+  codigo: 'código',
+  tipo_bien_id: 'tipo de bien',
+  descripcion: 'descripción',
+  categoria_id: 'categoría',
+  marca: 'marca',
+  modelo: 'modelo',
+  serie: 'serie',
+  distrito_id: 'distrito',
+  departamento_id: 'departamento',
+  empleado_id: 'responsable',
+  ubicacion: 'ubicación',
+  fecha_adquisicion: 'fecha de adquisición',
+  valor_adquisicion: 'valor',
+  fuente_financiamiento_id: 'fuente de financiamiento',
+  proveedor: 'proveedor',
+  documento_respaldo: 'documento de respaldo',
+  estado: 'estado',
+  observaciones: 'observaciones',
+} as const;
+
+/** Campos cuyo valor nuevo difiere del guardado (vacío y null cuentan como lo mismo). */
+function camposCambiados(antes: BienDetalle, despues: Record<keyof typeof NOMBRES_DE_CAMPOS, unknown>): string[] {
+  const normalizar = (valor: unknown) => (valor === '' || valor === undefined ? null : valor);
+  return (Object.keys(NOMBRES_DE_CAMPOS) as (keyof typeof NOMBRES_DE_CAMPOS)[]).filter((campo) => {
+    const anterior = normalizar(antes[campo]);
+    const nuevo = normalizar(despues[campo]);
+    if (campo === 'valor_adquisicion') return Number(anterior ?? 0) !== Number(nuevo ?? 0);
+    return anterior !== nuevo;
+  }).map((campo) => NOMBRES_DE_CAMPOS[campo]);
+}
 
 function textoOpcional(texto: string): string | null {
   return texto.trim() || null;
@@ -276,7 +310,6 @@ export function FormularioBien({ inicial, codigoInicial, onGuardado }: Props) {
     }
 
     setError(null);
-    setGuardando(true);
 
     const datos = {
       codigo: codigo.trim().toUpperCase(),
@@ -299,6 +332,14 @@ export function FormularioBien({ inicial, codigoInicial, onGuardado }: Props) {
       observaciones: textoOpcional(observaciones),
     };
 
+    // Al editar sin cambios no hace falta guardar.
+    const cambios = editando ? camposCambiados(inicial, datos) : [];
+    if (editando && cambios.length === 0) {
+      onGuardado(inicial.id, []);
+      return;
+    }
+
+    setGuardando(true);
     const consulta = editando
       ? supabase.from('bienes').update(datos).eq('id', inicial.id).select('id').single()
       : supabase.from('bienes').insert(datos).select('id').single();
@@ -316,7 +357,7 @@ export function FormularioBien({ inicial, codigoInicial, onGuardado }: Props) {
       }
       return;
     }
-    onGuardado(data.id);
+    onGuardado(data.id, cambios);
   };
 
   const hojas: Record<Selector, { titulo: string; opciones: Opcion[]; elegido: number | null; vacia?: string }> = {

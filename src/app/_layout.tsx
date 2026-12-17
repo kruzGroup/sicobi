@@ -1,5 +1,6 @@
 import { DarkTheme, DefaultTheme, SplashScreen, Stack, ThemeProvider, type Theme } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { DialogoProvider } from '@/components/dialogo';
 import { PantallaCarga } from '@/components/pantalla-carga';
 import { SesionProvider, useSesion } from '@/lib/sesion';
 import { cargarPreferenciaDeTema } from '@/lib/tema';
@@ -34,7 +35,9 @@ export default function RootLayout() {
         {/* Iconos de la barra de estado claros en tema oscuro y oscuros en tema claro.
             Va antes de la navegación para que una pantalla pueda cambiarla con su propio StatusBar. */}
         <StatusBar style={oscuro ? 'light' : 'dark'} />
-        <Navegacion />
+        <DialogoProvider>
+          <Navegacion />
+        </DialogoProvider>
         {/* Encima de todo: animación de carga mientras se revisa la sesión guardada. */}
         <CapaDeCarga />
       </SesionProvider>
