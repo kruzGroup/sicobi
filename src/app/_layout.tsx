@@ -1,7 +1,6 @@
 import { DarkTheme, DefaultTheme, SplashScreen, Stack, ThemeProvider, type Theme } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect } from 'react';
-
+import { PantallaCarga } from '@/components/pantalla-carga';
 import { SesionProvider, useSesion } from '@/lib/sesion';
 import { cargarPreferenciaDeTema } from '@/lib/tema';
 import { useColores, useTemaOscuro } from '@/theme';
@@ -35,24 +34,18 @@ export default function RootLayout() {
         {/* Iconos de la barra de estado claros en tema oscuro y oscuros en tema claro.
             Va antes de la navegación para que una pantalla pueda cambiarla con su propio StatusBar. */}
         <StatusBar style={oscuro ? 'light' : 'dark'} />
-        <OcultarSplashAlCargar />
         <Navegacion />
+        {/* Encima de todo: animación de carga mientras se revisa la sesión guardada. */}
+        <CapaDeCarga />
       </SesionProvider>
     </ThemeProvider>
   );
 }
 
-/** Mantiene la pantalla de inicio hasta saber si hay sesión guardada. */
-function OcultarSplashAlCargar() {
+/** La pantalla nativa se quita cuando esta capa ya está dibujada (ver PantallaCarga). */
+function CapaDeCarga() {
   const { cargando } = useSesion();
-
-  useEffect(() => {
-    if (!cargando) {
-      SplashScreen.hide();
-    }
-  }, [cargando]);
-
-  return null;
+  return <PantallaCarga cargando={cargando} />;
 }
 
 function Navegacion() {

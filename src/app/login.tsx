@@ -1,3 +1,4 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useRef, useState } from 'react';
 import {
@@ -20,13 +21,14 @@ import { CampoTexto } from '@/components/campo-texto';
 import { MensajeError } from '@/components/mensaje-error';
 import { iniciarSesion, mensajeDeErrorDeLogin } from '@/lib/autenticacion';
 import { useReducirMovimiento } from '@/lib/use-reducir-movimiento';
-import { crearEstilos, movimiento } from '@/theme';
+import { crearEstilos, movimiento, useColores } from '@/theme';
 
 /** Sobre el panel azul va siempre el logo blanco. */
 const LOGO_BLANCO = require('../../assets/logo-blanco.png');
 
 export default function Login() {
   const styles = useEstilos();
+  const colores = useColores();
   const { top, bottom } = useSafeAreaInsets();
   const reducirMovimiento = useReducirMovimiento();
   // La hoja del formulario sube 24 px al abrir la pantalla.
@@ -97,14 +99,7 @@ export default function Login() {
           <Animated.View
             style={[styles.hoja, { paddingBottom: bottom + 32, transform: [{ translateY: subidaHoja }] }]}
           >
-            <Aparecer orden={1} style={styles.encabezado}>
-              <Text style={styles.titulo} accessibilityRole="header">
-                Iniciar sesión
-              </Text>
-              <Text style={styles.subtitulo}>Usa tu usuario o tu correo</Text>
-            </Aparecer>
-
-            <Aparecer orden={2} style={styles.formulario}>
+            <Aparecer orden={1} style={styles.formulario}>
               <CampoTexto
                 etiqueta="Usuario o correo"
                 value={identificador}
@@ -143,7 +138,11 @@ export default function Login() {
                     accessibilityLabel={mostrarContrasena ? 'Ocultar contraseña' : 'Mostrar contraseña'}
                     style={styles.mostrar}
                   >
-                    <Text style={styles.mostrarTexto}>{mostrarContrasena ? 'Ocultar' : 'Mostrar'}</Text>
+                    <Ionicons
+                      name={mostrarContrasena ? 'eye-off-outline' : 'eye-outline'}
+                      size={22}
+                      color={colores.textoSuave}
+                    />
                   </Pressable>
                 }
               />
@@ -155,7 +154,7 @@ export default function Login() {
               </View>
             </Aparecer>
 
-            <Aparecer orden={3}>
+            <Aparecer orden={2}>
               <Text style={styles.ayuda}>¿Olvidaste tu contraseña? Pídele a un administrador que la restablezca.</Text>
             </Aparecer>
           </Animated.View>
@@ -195,31 +194,14 @@ const useEstilos = crearEstilos((colores) => ({
     borderTopRightRadius: 28,
     backgroundColor: colores.fondo,
   },
-  encabezado: {
-    gap: 6,
-  },
-  titulo: {
-    fontSize: 24,
-    fontWeight: '700',
-    letterSpacing: -0.2,
-    color: colores.texto,
-  },
-  subtitulo: {
-    fontSize: 15,
-    color: colores.textoSuave,
-  },
   formulario: {
     gap: 16,
   },
   mostrar: {
-    paddingHorizontal: 14,
+    width: 48,
     height: '100%',
+    alignItems: 'center',
     justifyContent: 'center',
-  },
-  mostrarTexto: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: colores.azul,
   },
   accion: {
     marginTop: 8,
